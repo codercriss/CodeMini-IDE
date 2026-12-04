@@ -35,6 +35,11 @@ const pick = (page, buf, name) => page.setInputFiles('#extFile', file(name || 'p
 const snippetPrefixes = (page, lang) => page.evaluate((l) => window.CodeMiniSnippets.entries(l).map((e) => e.prefixes[0]).sort(), lang);
 const switchOn = (page, scope) => page.evaluate((s) => document.querySelector(s + ' .ext-switch').getAttribute('aria-checked') === 'true', scope);
 
+// The installed items are in IndexedDB (CodeMiniExtensions / installed), not localStorage (feature 31: no key over 256 KB).
+const savedExt = (page) => page.evaluate(async () => { await CodeMiniExtensions.flush(); return new Promise((res) => { const r = indexedDB.open('CodeMiniExtensions'); r.onsuccess = () => { const d = r.result; const st = d.transaction('installed').objectStore('installed'); const ks = st.getAllKeys(); ks.onsuccess = () => { const vs = st.getAll(); vs.onsuccess = () => { const o = {}; ks.result.forEach((k, i) => { o[k] = vs.result[i]; }); d.close(); res(o); }; }; }; }); });
+const lsExtKeys = (page) => page.evaluate(() => Object.keys(localStorage).filter((k) => /extensions$/.test(k)));
+const lsBiggest = (page) => page.evaluate(() => Math.max(0, ...Object.keys(localStorage).map((k) => (localStorage.getItem(k) || '').length)));
+
 // B1: the plug item can live in the activity overflow menu, and #mainMenuBtnItem (which contains that menu) stops click propagation, so a
 // document-level bubble handler never saw it. Move it there the way the app does and use it with a real click (desktop) or tap (phone).
 async function overflowCheck(page, label, touch) {
@@ -121,7 +126,9 @@ async function overflowCheck(page, label, touch) {
   ok(await rootVar(page, '--accent-blue') === '#7aa2f7' && await rootVar(page, '--bg-white') === '#1a1b26' && await rootVar(page, '--text-main') === '#c0caf5', 'its colours are on the page');
   ok(await setting(page, 'colorTheme') === 'CodeMini Dark' && await setting(page, 'extTheme') === 'theme-midnight' && await setting(page, 'themePack') === 'None', 'on the Dark base, no theme pack, extTheme set');
   ok(await page.evaluate(() => getComputedStyle(document.querySelector('.ext-pill.active')).backgroundColor === 'rgb(122, 162, 247)'), 'and the app really draws with them (the Active pill is the theme\'s blue)');
-  ok(await page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => /extensions$/.test(k)))).length === 1), 'it is saved');
+  { const saved = await savedExt(page); const lists = Object.values(saved);
+    ok(lists.length === 1 && lists[0].length === 1, 'it is saved, in IndexedDB', saved);
+    ok((await lsExtKeys(page)).length === 0, 'and nothing of it is in localStorage', await lsExtKeys(page)); }
 
   // survives a reload, with no flash of the base theme
   await page.reload({ waitUntil: 'domcontentloaded' });
@@ -207,7 +214,7 @@ async function overflowCheck(page, label, touch) {
   ok(/Uninstall this theme\?/.test(await txt(page, row('theme-midnight') + ' .ext-confirm')), 'a theme asks too');
   await clickLink(page, row('theme-midnight'), 'Uninstall'); await sleep(500);
   ok(!(await shown(page, row('theme-midnight'))) && await rootVar(page, '--bg-white') === '' && await setting(page, 'extTheme') === '', 'uninstalling the active theme takes its colours off, with no trace');
-  ok(await page.evaluate(() => localStorage.getItem(Object.keys(localStorage).find((k) => /extensions$/.test(k)) || 'x')) === null, 'and the saved list is empty');
+  ok(Object.keys(await savedExt(page)).length === 0 && (await lsExtKeys(page)).length === 0, 'and the saved list is empty (no record left, nothing in localStorage)');
   await overflowCheck(page, 'desktop', false);
   ok(errors.length === 0, 'no page errors', errors);
   await ctx.close();
@@ -433,6 +440,46 @@ async function overflowCheck(page, label, touch) {
   ok(await tabOf(page, 'components'), 'ArrowRight moves to the next tab');
   await page.keyboard.press('ArrowLeft'); await sleep(300);
   ok(await tabOf(page, 'installed'), 'ArrowLeft moves back');
+  ok(errors.length === 0, 'no page errors', errors);
+  await ctx.close();
+
+  // ====================================================================== storage: IndexedDB, the migration, the 256 KB rule
+  console.log('\n[storage: IndexedDB]');
+  ({ ctx, page, errors } = await openApp(browser, { normal: true }));
+  const seed = [{ id: 'pack-old', kind: 'pack', name: 'Old pack', version: '1.0', author: 'Al', description: 'Saved in localStorage by the first release.', enabled: true, installedAt: 1, updatedAt: 1, payload: { language: 'javascript', snippets: { A: { prefix: 'aa', body: 'a' } } } }];
+  await page.evaluate((l) => { localStorage.setItem('codemini_extensions', JSON.stringify(l)); }, seed);
+  await page.reload(); await sleep(3500);
+  ok(await page.evaluate(() => CodeMiniExtensions.store.list().map((r) => r.id).join()) === 'pack-old', 'an item saved in localStorage by the first release is imported');
+  ok((await lsExtKeys(page)).length === 0, 'and the localStorage key is removed once it is safe', await lsExtKeys(page));
+  ok(JSON.stringify(Object.values(await savedExt(page)).map((l) => l.map((r) => r.id))) === '[["pack-old"]]', 'and it is in IndexedDB');
+  await page.reload(); await sleep(3500);
+  ok(await page.evaluate(() => CodeMiniExtensions.store.list().map((r) => r.id).join()) === 'pack-old', 'and it is still there after another reload');
+  ok(await page.evaluate(async () => { await CodeMiniExtensions.store.ready(); return !CodeMiniExtensions.store.isLoading(); }), 'the store says when it has loaded');
+  // a change while it loads is refused instead of being overwritten by the late load
+  ok(await page.evaluate(() => { const r = CodeMiniExtensions.reload(); let msg = ''; try { CodeMiniExtensions.store.add({ id: 'x', kind: 'pack', name: 'X', payload: {} }, true); } catch (e) { msg = e.message; } return r.then(() => msg); }).then((m) => /still loading/.test(m)), 'a change made while the list is loading is refused');
+  // a big item: far over 256 KB, so it must never be a localStorage key
+  await page.evaluate(() => { CodeMiniExtensions.store.add({ id: 'pack-big', kind: 'pack', name: 'Big', version: '1', payload: { language: 'javascript', snippets: {}, filler: 'x'.repeat(400000) } }, true); });
+  await sleep(300);
+  ok(await lsBiggest(page) < 256 * 1024, 'a 400 KB item leaves no localStorage key over 256 KB', await lsBiggest(page));
+  await page.reload(); await sleep(3500);
+  ok(await page.evaluate(() => CodeMiniExtensions.store.list().map((r) => r.id).sort().join()) === 'pack-big,pack-old', 'the big item survives a reload');
+  ok(await page.evaluate(() => { const o = localStorage.length; let big = 0; for (let i = 0; i < o; i++) big = Math.max(big, (localStorage.getItem(localStorage.key(i)) || '').length); return big < 256 * 1024; }), 'still no key over 256 KB after the reload');
+  // Factory Reset's purge removes exactly the lists the rule names, and leaves other windows' lists
+  await page.evaluate(async () => { await CodeMiniExtensions.flush(); await new Promise((res) => { const r = indexedDB.open('CodeMiniExtensions'); r.onsuccess = () => { const d = r.result; const tx = d.transaction('installed', 'readwrite'); tx.objectStore('installed').put([{ id: 'p', kind: 'pack', name: 'P', payload: {} }], 'codemini_win_other_extensions'); tx.oncomplete = () => { d.close(); res(); }; }; }); });
+  await page.evaluate(() => CodeMiniExtensions.purge((k) => k.includes('win_other')));
+  const after = await savedExt(page);
+  ok(!('codemini_win_other_extensions' in after) && 'codemini_extensions' in after, 'purge removes the lists it is told to and no others', Object.keys(after));
+  // The real Factory Reset (native window): the installed lists go with everything else, including the IndexedDB record, and nothing is written back.
+  // (This holds with or without Factory Reset's own purge call: in the native window preview.js's wipePreviewStorage already deletes every IndexedDB database
+  // that is not CodeMiniDB*, which also takes CodeMiniHistory and codemini_shield. The purge is what protects the profile case, which this test does not reach.)
+  await page.evaluate(() => document.getElementById('settingsIconItem').click()); await sleep(1500);
+  await page.evaluate(() => document.getElementById('btnFactoryReset').click()); await sleep(500);
+  await Promise.all([page.waitForNavigation({ timeout: 30000 }).catch(() => null), page.evaluate(() => document.getElementById('genModalSubmit').click())]);
+  await sleep(4000);
+  const wiped = await savedExt(page).catch(() => ({}));
+  ok(!('codemini_extensions' in wiped), 'Factory Reset removes the installed list from IndexedDB', Object.keys(wiped));
+  ok(await page.evaluate(() => CodeMiniExtensions.store.list().length) === 0, 'and the app comes back with nothing installed');
+  ok((await lsExtKeys(page)).length === 0, 'and writes nothing back to localStorage');
   ok(errors.length === 0, 'no page errors', errors);
   await ctx.close();
 

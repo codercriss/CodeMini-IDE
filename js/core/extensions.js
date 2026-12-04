@@ -252,18 +252,33 @@
     // ---------------------------------------------------------------------------------------------
     const sizeOf = (r) => JSON.stringify(r).length;
     function createStore(io) {
-        let list = [];
+        let list = [], gen = 0, loading = false, ready = Promise.resolve();
         const listeners = new Set();
         const emit = () => listeners.forEach((fn) => { try { fn(); } catch (e) { /* a listener must not break saving */ } });
-        const persist = () => { try { io.save(list); } catch (e) { /* private mode: it lasts for this page */ } };
+        const persist = () => { try { const r = io.save(list); if (r && typeof r.catch === 'function') r.catch(() => { /* it lasts for this page */ }); } catch (e) { /* private mode: it lasts for this page */ } };
+        const busy = () => { if (loading) throw new Error('The installed items are still loading. Try again in a moment.'); };
         const clean = (r) => isPlain(r) && isStr(r.id) && (r.kind === 'theme' || r.kind === 'pack') && isStr(r.name) && isPlain(r.payload);
         return {
-            reload() { let raw = null; try { raw = io.load(); } catch (e) { raw = null; } list = Array.isArray(raw) ? raw.filter(clean).slice(0, LIMITS.records) : []; emit(); },
+            // io.load() may return the list or a promise of it (the browser keeps it in IndexedDB). While a promise is pending the store is
+            // `loading`: reading gives an empty list and a change is refused, so a late load can never overwrite a change (nor a change the load).
+            reload() {
+                let raw = null; try { raw = io.load(); } catch (e) { raw = null; }
+                const apply = (v) => { list = Array.isArray(v) ? v.filter(clean).slice(0, LIMITS.records) : []; emit(); };
+                const mine = ++gen;
+                if (raw && typeof raw.then === 'function') {
+                    loading = true;
+                    ready = raw.then((v) => v, () => null).then((v) => { if (mine !== gen) return; loading = false; apply(v); });
+                } else { loading = false; ready = Promise.resolve(); apply(raw); }
+                return ready;
+            },
+            ready: () => ready,
+            isLoading: () => loading,
             list: () => list.slice(),
             get: (id) => list.find((r) => r.id === id) || null,
             totalSize: () => list.reduce((n, r) => n + sizeOf(r), 0),
             // Adds a record, or replaces the one with the same id (keeping what the old one was in `previous`).
             add(rec, enabled) {
+                busy();
                 if (!clean(rec)) throw new Error('That is not an installable item.');
                 if (sizeOf(rec) > LIMITS.item) throw new Error('This item is larger than an installed item can be.');
                 const old = list.find((r) => r.id === rec.id), now = Date.now();
@@ -273,8 +288,8 @@
                 if (others.reduce((n, r) => n + sizeOf(r), 0) + sizeOf(next) > LIMITS.total) throw new Error('There is no room: installed items are limited to ' + Math.round(LIMITS.total / 1048576) + ' MB in total.');
                 list = others.concat([next]); persist(); emit(); return next;
             },
-            remove(id) { const had = list.some((r) => r.id === id); list = list.filter((r) => r.id !== id); if (had) { persist(); emit(); } return had; },
-            setEnabled(id, on) { const r = list.find((x) => x.id === id); if (!r) return false; r.enabled = !!on; persist(); emit(); return true; },
+            remove(id) { if (loading) return false; const had = list.some((r) => r.id === id); list = list.filter((r) => r.id !== id); if (had) { persist(); emit(); } return had; },
+            setEnabled(id, on) { if (loading) return false; const r = list.find((x) => x.id === id); if (!r) return false; r.enabled = !!on; persist(); emit(); return true; },
             onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
         };
     }
@@ -311,10 +326,66 @@
     // Browser: storage per window / profile, applying a theme, feeding the snippet provider
     // ---------------------------------------------------------------------------------------------
     const key = () => (typeof W.getPrefixedKey === 'function' ? W.getPrefixedKey('extensions') : 'codemini_extensions');
+
+    // The installed items live in IndexedDB (database CodeMiniExtensions, store installed; one record per window / profile, keyed by the
+    // same name localStorage used), because up to 3 MB of them must not sit in one localStorage key (UI/UX specs, feature 31: no key over
+    // 256 KB, about 1 MB for the whole site). Without IndexedDB (some private modes) it falls back to localStorage, but only up to 256 KB;
+    // anything bigger then lasts for this page only. The old localStorage key is imported once and removed after the copy is safely written.
+    const IDB = { name: 'CodeMiniExtensions', store: 'installed', version: 1 }, LOCAL_CAP = 256 * 1024;
+    let dbp = null;
+    const openDb = () => {
+        if (dbp) return dbp;
+        dbp = new Promise((res, rej) => {
+            if (!W.indexedDB) return rej(new Error('IndexedDB is not available.'));
+            const r = W.indexedDB.open(IDB.name, IDB.version);
+            r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(IDB.store)) r.result.createObjectStore(IDB.store); };
+            r.onsuccess = () => { r.result.onversionchange = () => { try { r.result.close(); } catch (e) { /* closed */ } dbp = null; }; res(r.result); };
+            r.onerror = () => rej(r.error || new Error('IndexedDB would not open.'));
+            r.onblocked = () => rej(new Error('IndexedDB is blocked.'));
+        });
+        dbp.catch(() => { dbp = null; });
+        return dbp;
+    };
+    const run = (mode, fn) => openDb().then((d) => new Promise((res, rej) => {
+        const tx = d.transaction(IDB.store, mode); let out;
+        tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('aborted'));
+        const r = fn(tx.objectStore(IDB.store)); if (r) r.onsuccess = () => { out = r.result; };
+    }));
+    const idbGet = (k) => run('readonly', (st) => st.get(k));
+    const idbPut = (k, v) => run('readwrite', (st) => { st.put(v, k); });
+    const idbDel = (k) => run('readwrite', (st) => { st.delete(k); });
+    const idbKeys = () => run('readonly', (st) => st.getAllKeys());
+    const readLocal = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+
+    async function loadList() {
+        const k = key();
+        let have;
+        try { have = await idbGet(k); } catch (e) { return readLocal(k); }          // no IndexedDB: the capped localStorage copy
+        if (Array.isArray(have)) return have;
+        const old = readLocal(k);                                                    // first run since the move: import it
+        if (Array.isArray(old) && old.length) {
+            try { await idbPut(k, old); localStorage.removeItem(k); } catch (e) { /* keep the old copy until the new one is safe */ }
+            return old;
+        }
+        return null;
+    }
+    let queue = Promise.resolve();
+    async function saveList(k, snapshot) {
+        if (W.__cmResetting) return;                                                 // a reset is wiping storage: write nothing back
+        try { if (snapshot.length) await idbPut(k, snapshot); else await idbDel(k); return; } catch (e) { /* fall through to localStorage */ }
+        try {
+            const text = JSON.stringify(snapshot);
+            if (!snapshot.length) localStorage.removeItem(k); else if (text.length <= LOCAL_CAP) localStorage.setItem(k, text);   // over the cap: this page only
+        } catch (e) { /* full or private: this page only */ }
+    }
     const store = createStore({
-        load: () => { try { return JSON.parse(localStorage.getItem(key()) || 'null'); } catch (e) { return null; } },
-        save: (list) => { if (list.length) localStorage.setItem(key(), JSON.stringify(list)); else localStorage.removeItem(key()); }
+        load: () => loadList(),
+        save: (list) => { const k = key(), snapshot = JSON.parse(JSON.stringify(list)); queue = queue.then(() => saveList(k, snapshot)); return queue; }
     });
+    // Delete the saved lists whose name `match` accepts (Factory Reset and profile deletion; the names are the localStorage-style keys).
+    async function purge(match) {
+        try { const keys = await idbKeys(); await Promise.all(keys.filter((k) => match(String(k))).map((k) => idbDel(k))); return true; } catch (e) { return false; }
+    }
     store.reload();
 
     const settings = () => W.appSettings || {};
@@ -322,8 +393,11 @@
     // Called by applyTheme() (settings-profile.js) with <html>: sets the active theme's colours, and removes the ones a previous theme set.
     // clearOverlay() runs at the start of applyTheme() (so the colours it sets and removes itself are not confused with ours), applyOverlay() at the end.
     let applied = [];
-    function clearOverlay(rootEl) { applied.forEach((k) => rootEl.style.removeProperty(k)); applied = []; }
+    // While the installed list is still loading (it comes from IndexedDB) the overlay is left exactly as it is: clearing it now would flash the
+    // base colours, and the load ends with a change that re-applies it.
+    function clearOverlay(rootEl) { if (store.isLoading()) return; applied.forEach((k) => rootEl.style.removeProperty(k)); applied = []; }
     function applyOverlay(rootEl) {
+        if (store.isLoading()) return;
         const id = activeThemeId(); if (!id) return;
         const vars = themeOverlay(store.get(id), settings());
         Object.keys(vars).forEach((k) => { rootEl.style.setProperty(k, vars[k]); applied.push(k); });
@@ -354,7 +428,7 @@
         }
     }
     feedSnippets();
-    if (activeThemeId()) reapply();     // settings-profile.js applied the theme before this file loaded: put the installed theme's colours on
+    if (activeThemeId() && !store.isLoading()) reapply();     // settings-profile.js applied the theme before this file loaded: put the installed theme's colours on
 
     async function reviewFile(file) {
         if (!file) return { ok: false, error: 'No file was chosen.' };
@@ -378,6 +452,6 @@
 
     W.CodeMiniExtensions = Object.freeze({
         store, clearOverlay, applyOverlay, appliedVars: () => applied.slice(), applyTheme, applyBuiltIn, isThemeActive, reviewFile, install, uninstall, setEnabled, feedSnippets,
-        reload: () => { store.reload(); reapply(); }, activeThemeId
+        reload: () => { const r = store.reload(); reapply(); return r; }, activeThemeId, purge, flush: () => queue, IDB_NAME: IDB.name
     });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -192,6 +192,41 @@ await t('a damaged or hostile saved list is cleaned, not trusted; limits are kep
   for (let i = 0; i < 6; i++) st3.add(rec('p' + i, { description: 'y'.repeat(500000) }));   // six of these fit in 3 MB
   assert.throws(() => st3.add(rec('p-last', { description: 'y'.repeat(500000) })), /no room/);
 });
+await t('the store can load from a promise: empty and read-only while it loads, then the list; a newer load wins over an older one', async () => {
+  const rec = (id) => ({ id, kind: 'pack', name: id, payload: {} });
+  let release; const gate = new Promise((r) => { release = r; });
+  let saved = null;
+  const st = E.createStore({ load: () => gate, save: (l) => { saved = l.map((r) => r.id); return Promise.resolve(); } });
+  let changes = 0; st.onChange(() => changes++);
+  const ready = st.reload();
+  assert.ok(st.isLoading(), 'loading');
+  assert.deepStrictEqual(st.list(), [], 'nothing to show yet');
+  assert.throws(() => st.add(rec('x'), true), /still loading/, 'a change is refused, not overwritten later');
+  assert.strictEqual(st.remove('x'), false); assert.strictEqual(st.setEnabled('x', false), false);
+  release([rec('a'), rec('b')]); await ready;
+  assert.ok(!st.isLoading()); assert.deepStrictEqual(st.list().map((r) => r.id), ['a', 'b']); assert.strictEqual(changes, 1, 'one change when the load ends');
+  st.add(rec('c'), true); assert.deepStrictEqual(saved, ['a', 'b', 'c'], 'a change saves through the (async) save');
+  // an older load that finishes after a newer reload is ignored
+  let first; const slow = new Promise((r) => { first = r; }); let calls = 0;
+  const st2 = E.createStore({ load: () => (++calls === 1 ? slow : [rec('new')]), save: () => {} });
+  const r1 = st2.reload(); const r2 = st2.reload(); await r2; first([rec('stale')]); await r1;
+  assert.deepStrictEqual(st2.list().map((r) => r.id), ['new'], 'the stale load does not overwrite the newer one');
+  // a load or a save that rejects is survivable
+  const bad = E.createStore({ load: () => Promise.reject(new Error('idb broke')), save: () => Promise.reject(new Error('idb broke')) });
+  await bad.reload(); assert.deepStrictEqual(bad.list(), []); assert.ok(!bad.isLoading());
+  bad.add(rec('k'), true); await new Promise((r) => setTimeout(r, 5));   // the rejected save is caught: no unhandled rejection
+  assert.deepStrictEqual(bad.list().map((r) => r.id), ['k'], 'it still works for this page');
+});
+await t('the browser half keeps installed items in IndexedDB, imports the old localStorage key once, and falls back to localStorage only up to 256 KB', () => {
+  const ex = read('js/core/extensions.js');
+  assert.ok(/CodeMiniExtensions/.test(ex) && /createObjectStore\(IDB\.store\)/.test(ex), 'its own database and store');
+  assert.ok(!/localStorage\.setItem\(key\(\)/.test(ex), 'it no longer writes its list to localStorage directly');
+  assert.ok(/LOCAL_CAP = 256 \* 1024/.test(ex) && /text\.length <= LOCAL_CAP/.test(ex), 'the fallback is capped at 256 KB');
+  assert.ok(/await idbPut\(k, old\); localStorage\.removeItem\(k\)/.test(ex), 'the old key is removed only after the copy is written');
+  assert.ok(/W\.__cmResetting\) return/.test(ex), 'nothing is written back during a reset');
+  const sp = read('js/core/settings-profile.js');
+  assert.ok((sp.match(/CodeMiniExtensions\.purge\(/g) || []).length === 2, 'Factory Reset (profile and native) clears the IndexedDB lists');
+});
 await t('a failing save (private mode) never breaks installing: it lasts for the page', () => {
   const st = E.createStore({ load: () => null, save: () => { throw new Error('quota'); } }); st.reload();
   assert.doesNotThrow(() => st.add(rec('theme-q'))); assert.strictEqual(st.list().length, 1);

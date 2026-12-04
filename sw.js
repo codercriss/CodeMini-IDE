@@ -46,6 +46,7 @@ const STATIC_ASSETS = [
     '/js/core/extensions-ui.js',
     '/js/data/quotes.js',
     '/js/core/today.js',
+    '/js/core/storage-registry.js',
     '/js/core/app-alerts.js',
     '/js/notebook/notebook-kernels.js',
     '/js/notebook/notebook-ui.js',

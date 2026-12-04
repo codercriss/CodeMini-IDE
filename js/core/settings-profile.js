@@ -2054,6 +2054,8 @@ document.addEventListener('DOMContentLoaded', () => {
                       if (key.includes(winId) || key.includes(activeWin.db)) keysToWipe.push(key);
                     }
                     keysToWipe.forEach(k => localStorage.removeItem(k));
+                    // the installed extensions live in IndexedDB (CodeMiniExtensions), named like the localStorage keys: same rule
+                    if (window.CodeMiniExtensions && window.CodeMiniExtensions.purge) await window.CodeMiniExtensions.purge(k => k.includes(winId) || k.includes(activeWin.db));
                     const updatedWindows = windowsData.filter(w => w.id !== winId);
                     localStorage.setItem('codemini_windows', JSON.stringify(updatedWindows));
                     let pStates = JSON.parse(localStorage.getItem('codemini_profile_states')) || {};
@@ -2098,6 +2100,7 @@ document.addEventListener('DOMContentLoaded', () => {
                       keysToWipe.push(key);
                     }
                     keysToWipe.forEach(k => localStorage.removeItem(k));
+                    if (window.CodeMiniExtensions && window.CodeMiniExtensions.purge) await window.CodeMiniExtensions.purge(k => (k.startsWith('codemini_') || k.startsWith('codemini-')) && !profileTokens.some(tok => k.includes(tok)));
                   }
 
                   // reload() is asynchronous: the page keeps running until the new one takes
