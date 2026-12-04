@@ -35,6 +35,25 @@ const pick = (page, buf, name) => page.setInputFiles('#extFile', file(name || 'p
 const snippetPrefixes = (page, lang) => page.evaluate((l) => window.CodeMiniSnippets.entries(l).map((e) => e.prefixes[0]).sort(), lang);
 const switchOn = (page, scope) => page.evaluate((s) => document.querySelector(s + ' .ext-switch').getAttribute('aria-checked') === 'true', scope);
 
+// B1: the plug item can live in the activity overflow menu, and #mainMenuBtnItem (which contains that menu) stops click propagation, so a
+// document-level bubble handler never saw it. Move it there the way the app does and use it with a real click (desktop) or tap (phone).
+async function overflowCheck(page, label, touch) {
+  await page.evaluate(() => { const e = document.getElementById('extensionIconItem'); window.CodeMiniExtensionsUI.close(); convertToDropdownItem(e); document.getElementById('mainMenuDropdown').appendChild(e); });
+  const act = (sel) => touch ? page.tap(sel) : page.click(sel);
+  await act('#mainMenuBtnItem'); await sleep(250);
+  ok(await page.evaluate(() => document.getElementById('mainMenuDropdown').classList.contains('show') && document.getElementById('extensionIconItem').classList.contains('dropdown-item')), label + ': the plug item is in the open overflow menu');
+  await act('#mainMenuDropdown #extensionIconItem'); await sleep(500);
+  ok(await sidebarOpen(page), label + ': choosing it in the overflow menu opens the Extensions sidebar');
+  ok(await page.evaluate(() => !document.getElementById('mainMenuDropdown').classList.contains('show')), label + ': and the menu closes');
+  ok(await page.evaluate(() => document.getElementById('extensionIconItem').classList.contains('active')), label + ': and the item shows as selected in the menu');
+  await act('#mainMenuBtnItem'); await sleep(250); await act('#mainMenuDropdown #extensionIconItem'); await sleep(400);
+  ok(!(await sidebarOpen(page)), label + ': choosing it again closes the sidebar');
+  await page.evaluate(() => { const e = document.getElementById('extensionIconItem'); convertToActivityItem(e); document.querySelector('.activity-top').appendChild(e); });
+  await clickPlug(page); await sleep(400);
+  ok(await sidebarOpen(page), label + ': back in the activity bar it still opens once per click (no double toggle)');
+  await clickPlug(page); await sleep(300);
+}
+
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
 
@@ -46,7 +65,7 @@ const switchOn = (page, scope) => page.evaluate((s) => document.querySelector(s 
   await clickPlug(page); await sleep(500);
   ok(await sidebarOpen(page) && await page.evaluate(() => document.getElementById('extensionIconItem').classList.contains('active')), 'the plug item of the activity bar opens it and shows active');
   ok(await txt(page, '#extRoot .sb-title') === 'Extensions', 'its header says "Extensions"');
-  ok((await all(page, '.sb-tab')).map((t) => t.replace(/\d+$/, '')).join() === 'Installed,Components' && await tabOf(page, 'installed'), 'two tabs, Installed and Components, opening on Installed');
+  ok((await all(page, '.sb-tab')).join() === 'Installed,Components' && await tabOf(page, 'installed'), 'two tabs, Installed and Components, opening on Installed');
   ok(await page.evaluate(() => { const r = document.getElementById('extensionsSidebar').getBoundingClientRect(); return r.width >= 280 && r.width <= 320; }), 'about 300px wide');
   ok(await page.evaluate(() => [...document.querySelectorAll('#extRoot .sb-header .sb-icon-btn')].map((b) => b.getAttribute('aria-label')).join() === 'Install,Close'), 'a header with Install and Close');
   await clickPlug(page); await sleep(300);
@@ -60,7 +79,7 @@ const switchOn = (page, scope) => page.evaluate((s) => document.querySelector(s 
   ok((await all(page, '.ext-row .ext-pill:not(.active)')).filter((x) => x === 'THEME').length >= 5, 'each with a THEME kind pill');
   ok(/^ENABLED/.test((await all(page, '#extRoot .sb-section-header'))[0]) && (await txt(page, '.sb-section-header .sb-count-badge')) === String(reg.length), 'under an ENABLED header with a count');
   ok(await page.evaluate(() => document.querySelectorAll('.ext-pill.active').length === 1), 'exactly one is Active');
-  ok(await txt(page, '.sb-tab[data-tab="installed"] .sb-count-badge') === String(reg.length), 'the Installed tab shows the count');
+  ok(await page.evaluate(() => !document.querySelector('.sb-tab .sb-count-badge')), 'the tabs carry no count badge, like the Git tabs (the ENABLED header has the count)');
   const before = await setting(page, 'colorTheme');
   const other = (await page.evaluate(() => Object.keys(window.THEME_REGISTRY))).find((n) => n !== before);
   await page.evaluate((n) => { [...document.querySelectorAll('.ext-row')].find((r) => r.querySelector('.ext-row-name').textContent === n).querySelector('.ni-link').click(); }, other); await sleep(400);
@@ -189,6 +208,7 @@ const switchOn = (page, scope) => page.evaluate((s) => document.querySelector(s 
   await clickLink(page, row('theme-midnight'), 'Uninstall'); await sleep(500);
   ok(!(await shown(page, row('theme-midnight'))) && await rootVar(page, '--bg-white') === '' && await setting(page, 'extTheme') === '', 'uninstalling the active theme takes its colours off, with no trace');
   ok(await page.evaluate(() => localStorage.getItem(Object.keys(localStorage).find((k) => /extensions$/.test(k)) || 'x')) === null, 'and the saved list is empty');
+  await overflowCheck(page, 'desktop', false);
   ok(errors.length === 0, 'no page errors', errors);
   await ctx.close();
 
@@ -383,6 +403,36 @@ const switchOn = (page, scope) => page.evaluate((s) => document.querySelector(s 
     ok(s.search === '0px' && def.search === '0px', pack + ': the search keeps its flat underline', [s.search, def.search]);
     ok(s.menu === '14px' && s.error === '14px', pack + ': the Install menu and the error card take the card shape', s);
   }
+
+  // B2: the Extensions tabs are the Git sidebar's tabs: same size, weight, padding, colours and border, active and inactive, and square under the premium packs
+  await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });   // read settled colours, not a mid-fade value
+  const tabLook = (sel) => page.evaluate((q) => {
+    const props = ['fontSize', 'fontWeight', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'textAlign', 'color', 'borderBottomWidth', 'borderBottomColor', 'borderBottomStyle', 'borderRadius', 'flexGrow'];
+    const look = (e) => { if (!e) return null; const c = getComputedStyle(e), o = {}; props.forEach((k) => o[k] = c[k]); return o; };
+    return { inactive: look(document.querySelector(q + ':not(.active)')), active: look(document.querySelector(q + '.active')) };
+  }, sel);
+  await page.evaluate(() => { document.documentElement.removeAttribute('data-theme-pack'); delete document.documentElement.dataset.themePack; document.getElementById('menuSource').click(); });
+  await waitFor(() => page.evaluate(() => !!document.querySelector('#sourceControlSidebar .git-tab')), 8000);
+  const gitLook = await tabLook('#sourceControlSidebar .git-tab');
+  await openSidebar(page, 'installed');
+  const extLook = await tabLook('#extensionsSidebar .sb-tab');
+  ok(!!gitLook.active && !!gitLook.inactive && !!extLook.active && !!extLook.inactive, 'both sidebars have an active and an inactive tab to compare', [gitLook, extLook]);
+  for (const st of ['inactive', 'active']) {
+    const diff = Object.keys(gitLook[st] || {}).filter((k) => !extLook[st] || gitLook[st][k] !== extLook[st][k]);
+    ok(diff.length === 0, 'an ' + st + ' Extensions tab looks like an ' + st + ' Git tab', diff.map((k) => k + ': git ' + gitLook[st][k] + ' / ext ' + (extLook[st] && extLook[st][k])));
+  }
+  ok(await page.evaluate(() => { const t = document.querySelector('#extensionsSidebar .sb-tab.active'); return getComputedStyle(t).color === getComputedStyle(document.documentElement).getPropertyValue('--accent-blue').trim() || t.style.color === '' ; }), 'the active tab uses the accent colour');
+  for (const pack of ['codemini-premium', 'codemini-premium-light']) {
+    await page.evaluate((p) => { document.documentElement.dataset.themePack = p; }, pack);
+    const r = await page.evaluate(() => [...document.querySelectorAll('#extensionsSidebar .sb-tab')].map((t) => getComputedStyle(t).borderRadius));
+    ok(r.length === 2 && r.every((x) => x === '0px'), pack + ': the tabs stay square', r);
+  }
+  await page.evaluate(() => { delete document.documentElement.dataset.themePack; });
+  ok(await page.evaluate(() => { const t = [...document.querySelectorAll('#extensionsSidebar .sb-tab')]; return t.every((x) => x.getAttribute('role') === 'tab' && x.tagName === 'DIV' && x.hasAttribute('tabindex')); }), 'the tabs are div role=tab like Git\'s, each reachable by keyboard');
+  await page.evaluate(() => document.querySelector('#extensionsSidebar .sb-tab.active').focus()); await page.keyboard.press('ArrowRight'); await sleep(300);
+  ok(await tabOf(page, 'components'), 'ArrowRight moves to the next tab');
+  await page.keyboard.press('ArrowLeft'); await sleep(300);
+  ok(await tabOf(page, 'installed'), 'ArrowLeft moves back');
   ok(errors.length === 0, 'no page errors', errors);
   await ctx.close();
 
@@ -403,6 +453,7 @@ const switchOn = (page, scope) => page.evaluate((s) => document.querySelector(s 
   ok(await fits('.ext-body') && await fits('.ext-summary'), 'Components fits');
   await page.evaluate(() => document.querySelector('.ext-row[data-comp="pyodide"] .ext-row-main').click()); await sleep(200);
   ok(await fits('.ext-body'), 'an expanded row fits');
+  await overflowCheck(page, 'phone', true);
   ok(errors.length === 0, 'no page errors', errors);
   await ctx.close();
 

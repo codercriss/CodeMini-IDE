@@ -241,7 +241,9 @@ await t('script.js saves, restores and closes the sidebar like the others, and t
   assert.ok(/getElementById\('extensionsSidebar'\)\?\.classList\.contains\('open'\) \? 'extensions'/.test(sc));
   assert.ok(/uiState\.sidebar === 'extensions'/.test(sc));
   assert.ok((sc.match(/getElementById\('extensionsSidebar'\)\?\.classList\.remove\('open'\)/g) || []).length === 1);
-  assert.ok(/closest\('#extensionIconItem'\)/.test(read('js/core/extensions-ui.js')), 'a delegated click: the item gets its id from script.js after load');
+  const ui = read('js/core/extensions-ui.js');
+  assert.ok(/\$\('extensionIconItem'\);\s*if \(plug\) plug\.addEventListener\('click'/.test(ui), 'the click is bound on the plug item itself, so it works in the activity overflow menu (#mainMenuBtnItem stops propagation there)');
+  assert.ok(!/document\.addEventListener\('click'[^]*?extensionIconItem/.test(ui), 'and not on the document, where a click in the overflow menu never arrives');
 });
 await t('the theme code layers an installed theme last, caches its colours against a flash, and leaves it when Settings chooses another theme', () => {
   const sp = read('js/core/settings-profile.js');

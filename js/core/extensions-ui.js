@@ -299,10 +299,19 @@
         }
         if (!S.review) {
             const tabs = el('div', 'sb-tabs'); tabs.setAttribute('role', 'tablist');
+            const ids = ['installed', 'components'];
             [['installed', 'Installed'], ['components', 'Components']].forEach(([id, label]) => {
-                const b = el('button', 'sb-tab' + (S.tab === id ? ' active' : ''), label); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(S.tab === id)); b.dataset.tab = id;
-                if (id === 'installed') b.appendChild(el('span', 'sb-count-badge', String(installedRows().length)));
+                // A div like the Git sidebar's tabs (a button would be rounded into a pill by the premium theme packs), reached with Tab and the arrow keys.
+                const b = el('div', 'sb-tab' + (S.tab === id ? ' active' : ''), label); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(S.tab === id)); b.dataset.tab = id;
+                b.tabIndex = S.tab === id ? 0 : -1;
                 b.addEventListener('click', () => { if (S.tab !== id) setTab(id); });
+                b.addEventListener('keydown', (e) => {
+                    const k = e.key, at = ids.indexOf(id);
+                    const to = k === 'ArrowRight' ? ids[(at + 1) % ids.length] : k === 'ArrowLeft' ? ids[(at + ids.length - 1) % ids.length] : k === 'Home' ? ids[0] : k === 'End' ? ids[ids.length - 1] : (k === 'Enter' || k === ' ') ? id : null;
+                    if (!to) return; e.preventDefault();
+                    if (S.tab !== to) setTab(to);
+                    const next = ui && ui.tabs && ui.tabs.querySelector('.sb-tab[data-tab="' + to + '"]'); if (next) next.focus();
+                });
                 tabs.appendChild(b);
             });
             rootEl.appendChild(tabs); ui.tabs = tabs;
@@ -347,11 +356,12 @@
         const root = el('div', 'ext-root'); root.id = 'extRoot'; sb.appendChild(root);
         const file = el('input'); file.type = 'file'; file.id = 'extFile'; file.accept = '.cmpack,.zip'; file.hidden = true; file.addEventListener('change', () => { const f = file.files && file.files[0]; if (f) chooseFile(f); });
         sb.appendChild(file);
-        // The plug item gets its id from script.js after load, so the click is caught here rather than bound to the element.
-        document.addEventListener('click', (e) => {
-            const item = e.target && e.target.closest ? e.target.closest('#extensionIconItem') : null; if (!item) return;
+        // Bound on the element itself, not on the document: the item can live in the activity overflow menu, and #mainMenuBtnItem (which contains
+        // that menu) stops click propagation, so a document-level handler never sees a click there. The item is moved, never cloned, so this survives.
+        const plug = $('extensionIconItem');
+        if (plug) plug.addEventListener('click', () => {
             const was = sb.classList.contains('open'); if (typeof W.closeAllSidebars === 'function') W.closeAllSidebars();
-            if (!was) { sb.classList.add('open'); item.classList.add('active'); shown(); }
+            if (!was) { sb.classList.add('open'); plug.classList.add('active'); shown(); }
             if (typeof W.saveCurrentUIState === 'function') W.saveCurrentUIState();
         });
         // the saved layout re-opens the sidebar by adding the class itself: draw it then too

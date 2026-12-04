@@ -223,6 +223,15 @@ t('the three settings exist with defaults, loading and rows, and Follow is Auto 
   assert.ok(/miniPreviewFollow: 'Auto', miniPreviewOpenIsland: true, miniPreviewConsole: true/.test(sp));
   assert.ok(/miniPreviewFollow: pickOption\('miniPreviewFollow', \['Auto', 'On', 'Off'\], 'Auto'\)/.test(sp));
   ['miniPreviewFollow', 'miniPreviewOpenIsland', 'miniPreviewConsole'].forEach((k) => assert.ok(sp.includes('data-setting="' + k + '"'), k + ' row'));
+  // the rows are in the Editor tab's panel (#set-editor, up to the next panel), under a "Mini Preview" heading, never in another tab (they once landed in Notebook)
+  const panel = (id) => { const a = sp.indexOf('id="set-' + id + '"'); assert.ok(a > -1, id + ' panel'); const b = sp.indexOf('settings-content-section', a + 10); return sp.slice(a, b > -1 ? b : undefined); };
+  const editor = panel('editor');
+  ['miniPreviewFollow', 'miniPreviewOpenIsland', 'miniPreviewConsole'].forEach((k) => {
+    assert.ok(editor.includes('data-setting="' + k + '"'), k + ' is in the Editor tab');
+    ['general', 'notebook', 'console', 'terminal', 'theme', 'snippets', 'keybinds', 'application', 'security', 'updates', 'about'].forEach((id) => assert.ok(!panel(id).includes('data-setting="' + k + '"'), k + ' is not in the ' + id + ' tab'));
+  });
+  assert.ok(/<h3 class="settings-category-title">Mini Preview<\/h3>/.test(editor), 'under a "Mini Preview" heading');
+  assert.ok(editor.indexOf('>Mini Preview</h3>') < editor.indexOf('data-setting="miniPreviewFollow"'), 'the heading comes before its rows');
 });
 t('theme packs: the pills and the framed area are listed in themes.css', () => {
   const th = read('css/themes.css');
