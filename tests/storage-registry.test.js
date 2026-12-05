@@ -55,6 +55,12 @@ t('keys are recognised, the secret ones before the general Git state, and what n
   assert.strictEqual(c('codemini_made_up_key', ['fontSize']), null);
   assert.strictEqual(c('somebody_elses_key'), null);
 });
+t('every database the app keeps is named codemini..., which is the rule that keeps a native Factory Reset from deleting it wholesale', () => {
+  R.AREAS.filter((a) => a.medium === 'idb').forEach((a) => (Array.isArray(a.name) ? a.name : [a.name]).forEach((nm) => assert.ok(/^codemini/i.test(nm.split('/')[0]), a.id + ' (' + nm + ') must start with "codemini" or the preview wipe will delete it')));
+  const pv = read('js/viewers/preview.js');
+  assert.ok(pv.includes("!(/^codemini/i.test(n) || n.startsWith('__cmd:'))"), 'wipePreviewStorage leaves every codemini... database alone in the native domain');
+  assert.strictEqual(R.find('device-key').survivesReset, true, 'and the device key is registered as surviving a reset');
+});
 t('the Trash Bin is registered where it now lives, with the spec\'s limits, and the old key is not a place it is kept', () => {
   const tr = R.find('trash');
   assert.strictEqual(tr.medium, 'idb'); assert.strictEqual(tr.name, 'CodeMiniTrash/items');

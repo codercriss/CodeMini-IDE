@@ -823,7 +823,10 @@
         const NS = domain ? '__cmd:' + domain + ':' : '';
         const ownsLocal = (k) => domain ? k.startsWith(NS) : !(k.startsWith('codemini_') || k.startsWith('codemini-') || k.startsWith('__cmd:'));
         const ownsSession = (k) => domain ? k.startsWith(NS) : !k.startsWith('__cmd:');
-        const ownsDb = (n) => domain ? n.startsWith(NS) : !(n.startsWith('CodeMiniDB') || n.startsWith('__cmd:'));
+        // Native domain: only a previewed page's own databases. Every database the app itself keeps is named codemini... (CodeMiniDB*, CodeMiniHistory,
+        // CodeMiniExtensions, CodeMiniTrash, codemini_shield) and is shared by every window, profile windows included, so it is never deleted wholesale here:
+        // Factory Reset clears the native window's rows in each one itself, and the device key stays (it seals every window's GitHub token).
+        const ownsDb = (n) => domain ? n.startsWith(NS) : !(/^codemini/i.test(n) || n.startsWith('__cmd:'));
 
         [[localStorage, ownsLocal], [sessionStorage, ownsSession]].forEach(([store, owns]) => {
             try {

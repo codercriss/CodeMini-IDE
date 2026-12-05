@@ -5767,3 +5767,25 @@ html.is-pwa code, html.is-pwa samp {
     .ext-row .ni-link, .ext-actions .ni-link, .ext-summary .ni-link, .ext-review-actions .ni-link, .ext-error .ni-link { display: inline-flex; align-items: center; min-height: 32px; }
     .ext-switch::after { content: ''; position: absolute; inset: -14px -8px; }
 }
+
+/* Settings > Storage (js/core/storage-ui.js) */
+.st-usage { padding: 4px 0 10px; }
+.st-usage-text { font-size: 14px; font-weight: 600; color: var(--text-main); margin-bottom: 8px; }
+.st-usage-line { height: 2px; background: var(--border-color); overflow: hidden; }
+.st-usage-fill { height: 100%; background: var(--accent-blue); }
+.st-usage-fill.st-warn { background: var(--icon-yellow, #cca700); }
+.st-usage-fill.st-bad { background: var(--icon-red, #e5484d); }
+.st-usage-note { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
+.st-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.st-status { font-size: 12px; font-weight: 600; }
+.st-status.st-ok { color: var(--accent-new, var(--accent-blue)); }
+.st-status.st-warn { color: var(--icon-yellow, #cca700); }
+.st-status.st-bad { color: var(--icon-red, #e5484d); }
+.st-lock { color: var(--icon-gray, var(--text-muted)); font-size: 14px; }
+.st-btn { cursor: pointer; font-size: 12px; padding: 6px 12px; border: 1px solid var(--border-color); background: var(--bg-white); color: var(--text-main); border-radius: 6px; }
+.st-btn:hover:not(:disabled) { background: var(--hover-blue); }
+.st-btn:disabled { opacity: 0.5; cursor: default; }
+.st-link { cursor: pointer; background: none; border: none; color: var(--accent-blue); font-size: 12px; padding: 4px 2px; }
+.st-link:hover { text-decoration: underline; }
+.st-confirm-text { font-size: 12px; color: var(--text-main); }
+@media (max-width: 700px) { .st-controls { justify-content: flex-start; margin-top: 8px; } }

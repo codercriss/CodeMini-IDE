@@ -1304,6 +1304,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="settings-sidebar-item" data-tab="theme"><i class="ri-paint-brush-line"></i> Theme</div>
         <div class="settings-sidebar-item" data-tab="keybinds"><i class="ri-keyboard-line"></i> Keybindings</div>
         <div class="settings-sidebar-item" data-tab="application"><i class="ri-window-fill"></i> Application</div>
+        <div class="settings-sidebar-item" data-tab="storage"><i class="ri-database-2-line"></i> Storage</div>
         <div class="settings-sidebar-item" data-tab="security"><i class="ri-shield-keyhole-line"></i> Security</div>
         <div class="settings-sidebar-item" data-tab="updates"><i class="ri-refresh-line"></i> Updates</div>
         <div class="settings-sidebar-item" data-tab="about"><i class="ri-information-line"></i> About</div>
@@ -1506,6 +1507,10 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="settings-item"><div class="settings-item-info"><strong>Factory Reset</strong><span>Wipe local files, databases, workspaces, and storage created by Live Preview pages. (Does not affect other windows with profile).</span></div><div class="settings-control"><button class="settings-danger-btn" id="btnFactoryReset">Factory Reset</button></div></div>
         </div>
 
+        <div class="settings-content-section" id="set-storage" data-section-label="Storage">
+          <div id="storageManager"></div>
+        </div>
+
         <div class="settings-content-section" id="set-security" data-section-label="Security">
           <h3 class="settings-category-title">Workspace Trust</h3>
           <div class="settings-item"><div class="settings-item-info"><strong>Workspace Trust</strong><span>Controls whether or not Workspace Trust is enabled within CodeMini. When disabled, all workspaces are trusted.</span></div><div class="settings-control"><input type="checkbox" data-setting="workspaceTrustEnabled"></div></div>
@@ -1598,6 +1603,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="settings-tab" data-tab="theme"><i class="ri-paint-brush-line"></i> Theme</div>
       <div class="settings-tab" data-tab="keybinds"><i class="ri-keyboard-line"></i> Keybindings</div>
       <div class="settings-tab" data-tab="application"><i class="ri-window-fill"></i> Application</div>
+      <div class="settings-tab" data-tab="storage"><i class="ri-database-2-line"></i> Storage</div>
       <div class="settings-tab" data-tab="security"><i class="ri-shield-keyhole-line"></i> Security</div>
       <div class="settings-tab" data-tab="updates"><i class="ri-refresh-line"></i> Updates</div>
       <div class="settings-tab" data-tab="about"><i class="ri-information-line"></i> About</div>
@@ -1753,6 +1759,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const jsonBtn = settingsContainer.querySelector('#openSettingsJson');
           if (jsonBtn) jsonBtn.addEventListener('click', () => { if (window.CodeMiniSettingsJson) window.CodeMiniSettingsJson.open(); });
           renderUpdatesPanel(settingsContainer);
+          if (window.CodeMiniStorageUI) window.CodeMiniStorageUI.render(settingsContainer.querySelector('#storageManager'));   // so Settings search finds its rows too
 
           function switchSettingsTab(tabId) {
             const sections = settingsContainer.querySelectorAll('.settings-content-section');
@@ -1771,6 +1778,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const contentArea = settingsContainer.querySelector('#settingsContentArea');
             if (contentArea) contentArea.scrollTop = 0;
+            if (tabId === 'storage' && window.CodeMiniStorageUI) window.CodeMiniStorageUI.render(settingsContainer.querySelector('#storageManager'));   // measured when you look, not before
           }
 
           settingsContainer.querySelectorAll('.settings-sidebar-item').forEach(item => {

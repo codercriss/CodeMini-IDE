@@ -1449,3 +1449,6 @@
 [data-theme-pack^="codemini-premium"] .ext-error {
   border-radius: 14px !important;
 }
+
+/* Settings > Storage: the usage line stays a flat 2px line under the premium packs; the status words and the confirm buttons use the pack's own text colours */
+[data-theme-pack^="codemini-premium"] .st-usage-line, [data-theme-pack^="codemini-premium"] .st-usage-fill { border-radius: 0; }
