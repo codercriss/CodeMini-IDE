@@ -150,8 +150,15 @@ window.activeGroupId = activeGroupId; // Global exposure for other scripts
 let tabCounter = 1;
 let currentSortOrder = 'asc'; 
 
+// The Trash Bin is an array like the other persistent ones, but its records can be large, so it is kept in IndexedDB (js/core/trash-store.js),
+// loaded in the background and saved behind each change. Without that script (or IndexedDB) it falls back to the old localStorage array.
+window.openRecycleBin = function(db) {
+    if (window.CodeMiniTrash && window.CodeMiniTrash.open) return window.CodeMiniTrash.open(db).bin;
+    return window.createPersistentArray(`codemini_recycle_bin_${db}`);
+};
+
 window.recentlyClosed = window.createPersistentArray(`codemini_recently_closed_${cellActiveWindow.id}`);
-window.recycleBin = window.createPersistentArray(`codemini_recycle_bin_${cellActiveWindow.db}`);
+window.recycleBin = window.openRecycleBin(cellActiveWindow.db);
 
 window.openedTabs = [];
 window.workspacesList = [];
@@ -358,6 +365,7 @@ function showWindowActionsMenu(e, w) {
                         };
                     };
                     localStorage.removeItem(`codemini_recycle_bin_${w.db}`);
+                    if (window.CodeMiniTrash && window.CodeMiniTrash.clear) window.CodeMiniTrash.clear(w.db);   // and its saved Trash Bin items in IndexedDB
                 }
 
                 const keysToWipe = [];
@@ -475,7 +483,7 @@ function switchWindow(winId, isCreating = false) {
     if (window.refreshExplorerSelectActions) window.refreshExplorerSelectActions();
     
     window.recentlyClosed = window.createPersistentArray(`codemini_recently_closed_${cellActiveWindow.id}`);
-    window.recycleBin = window.createPersistentArray(`codemini_recycle_bin_${cellActiveWindow.db}`);
+    window.recycleBin = window.openRecycleBin(cellActiveWindow.db);
 
     const closeSearchBtn = document.getElementById('closeSearchBtn');
     const searchSidebar = document.getElementById('searchSidebar');

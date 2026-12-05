@@ -110,7 +110,7 @@ window.getPrefixedKey = function(baseKey, winId = null, isProfile = null) {
 window.getDefaultSettings = function() {
   return {
       explorerDefaultView: 'List View', treeViewIndent: 15, profileAccentTint: true, syncProfileSettings: false, confirmBeforeExit: false, showBreadcrumbs: true, compactExplorer: false, hideCodeminiFolder: false, performanceMode: false, clearTrashOnExit: false,
-      autoSave: 'After Delay', autoSaveDelay: 1000, hotExit: 'On', localHistory: 'On', historyMaxEntries: 50, historyMaxDays: 14, formatOnSave: false, miniPreviewFollow: 'Auto', miniPreviewOpenIsland: true, miniPreviewConsole: true, extTheme: '', todayQuote: 'Daily', todayQuoteSet: 'Developer', todayMyQuotes: '', todayShowSeconds: false, todayClock24: 'Auto', restoreSession: true, enableTrashBin: true, autoCheckUpdates: true, maxMemory: 1024, fontSize: 13, fontFamily: "'Fira Code', monospace", fontWeight: 'normal', lineHeight: 21, letterSpacing: 0.3, fontLigatures: true, tabSize: 4, insertSpaces: true, wordWrap: 'off', minimap: false, lineNumbers: 'on', renderWhitespace: 'none', bracketPairs: true, smoothScrolling: true, cursorStyle: 'line', cursorBlinking: 'blink', mouseWheelZoom: false, editorFolding: true, renderLineHighlight: 'line', matchBrackets: 'always', cursorWidth: 2, colorTheme: 'CodeMini Light', iconTheme: 'Remix Icons', accentColor: '#3794ff', statusBarBackground: '', statusBarForeground: '', sidebarPosition: 'Left', activityBar: true, showWindowBar: true, windowOpacity: 100, nbAutoInstall: true, nbClearOnRestart: false, nbConfirmDelete: true, nbPlotBackground: 'White', nbCellFontSize: 13, nbCellFontFamily: "'Fira Code', monospace", nbCellLineHeight: 21, nbCellLetterSpacing: 0.3, nbCellLineNumbers: 'off', nbCellWordWrap: 'on', nbCellFolding: false, nbCellMinimap: false, nbCellRenderWhitespace: 'none', nbCellBracketPairs: true, nbCellCursorStyle: 'line', nbCellCursorBlinking: 'expand', nbCellSmoothScrolling: true, consoleAutoClear: false, consoleShowTimestamps: false, consoleAutoInstall: true, editorAutoInstall: true, terminalAutoInstall: true, consoleMaxHistory: 50, consoleFontSize: 14, consoleFontFamily: "var(--font-mono)", consoleLineHeight: 21, consoleWordWrap: 'on', termFontSize: 13, termFontFamily: "'Fira Code', Consolas, monospace", termTextColor: "#d4d4d4", termPromptColor: "#4caf50", termCmdColor: "#ffffff", termHistorySize: 100,
+      autoSave: 'After Delay', autoSaveDelay: 1000, hotExit: 'On', localHistory: 'On', historyMaxEntries: 50, historyMaxDays: 14, trashRetentionDays: 30, formatOnSave: false, miniPreviewFollow: 'Auto', miniPreviewOpenIsland: true, miniPreviewConsole: true, extTheme: '', todayQuote: 'Daily', todayQuoteSet: 'Developer', todayMyQuotes: '', todayShowSeconds: false, todayClock24: 'Auto', restoreSession: true, enableTrashBin: true, autoCheckUpdates: true, maxMemory: 1024, fontSize: 13, fontFamily: "'Fira Code', monospace", fontWeight: 'normal', lineHeight: 21, letterSpacing: 0.3, fontLigatures: true, tabSize: 4, insertSpaces: true, wordWrap: 'off', minimap: false, lineNumbers: 'on', renderWhitespace: 'none', bracketPairs: true, smoothScrolling: true, cursorStyle: 'line', cursorBlinking: 'blink', mouseWheelZoom: false, editorFolding: true, renderLineHighlight: 'line', matchBrackets: 'always', cursorWidth: 2, colorTheme: 'CodeMini Light', iconTheme: 'Remix Icons', accentColor: '#3794ff', statusBarBackground: '', statusBarForeground: '', sidebarPosition: 'Left', activityBar: true, showWindowBar: true, windowOpacity: 100, nbAutoInstall: true, nbClearOnRestart: false, nbConfirmDelete: true, nbPlotBackground: 'White', nbCellFontSize: 13, nbCellFontFamily: "'Fira Code', monospace", nbCellLineHeight: 21, nbCellLetterSpacing: 0.3, nbCellLineNumbers: 'off', nbCellWordWrap: 'on', nbCellFolding: false, nbCellMinimap: false, nbCellRenderWhitespace: 'none', nbCellBracketPairs: true, nbCellCursorStyle: 'line', nbCellCursorBlinking: 'expand', nbCellSmoothScrolling: true, consoleAutoClear: false, consoleShowTimestamps: false, consoleAutoInstall: true, editorAutoInstall: true, terminalAutoInstall: true, consoleMaxHistory: 50, consoleFontSize: 14, consoleFontFamily: "var(--font-mono)", consoleLineHeight: 21, consoleWordWrap: 'on', termFontSize: 13, termFontFamily: "'Fira Code', Consolas, monospace", termTextColor: "#d4d4d4", termPromptColor: "#4caf50", termCmdColor: "#ffffff", termHistorySize: 100,
       workspaceTrustEnabled: true, workspaceTrustUntrustedFiles: 'Prompt', workspaceTrustEmptyWindow: true, workspaceTrustStartupPrompt: 'Once', workspaceTrustBanner: 'Until Dismissed',
       isolationMode: 'Isolated', isolationPreview: 'Use global', isolationConsole: 'Use global', isolationTerminal: 'Use global', isolationNotebooks: 'Use global'
     };
@@ -176,6 +176,7 @@ window.reloadSettings = function(winId = null, isProfile = false) {
     localHistory: pickOption('localHistory', ['On', 'Off'], 'On'),
     historyMaxEntries: Math.min(500, Math.max(1, parseInt(localStorage.getItem(getPrefixedKey('historyMaxEntries'))) || 50)),
     historyMaxDays: Math.min(365, Math.max(1, parseInt(localStorage.getItem(getPrefixedKey('historyMaxDays'))) || 14)),
+    trashRetentionDays: Math.min(365, Math.max(1, parseInt(localStorage.getItem(getPrefixedKey('trashRetentionDays'))) || 30)),
     formatOnSave: localStorage.getItem(getPrefixedKey('formatOnSave')) === 'true',
     // Mini Preview (js/core/mini-preview.js). Follow is Auto (on for a desktop, off for a phone), On or Off.
     miniPreviewFollow: pickOption('miniPreviewFollow', ['Auto', 'On', 'Off'], 'Auto'),
@@ -387,6 +388,7 @@ window.addEventListener('beforeunload', function (e) {
         const activeWin = JSON.parse(localStorage.getItem('codemini_windows')).find(w => w.id === winId);
         if (activeWin && activeWin.db) {
             localStorage.removeItem(`codemini_recycle_bin_${activeWin.db}`);
+            if (window.CodeMiniTrash && window.CodeMiniTrash.clear) window.CodeMiniTrash.clear(activeWin.db);   // the transaction starts now, before the page goes
         }
     }
     if (window.appSettings && window.appSettings.confirmBeforeExit) {
@@ -1488,6 +1490,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
           <h3 class="settings-category-title">Data Privacy</h3>
           <div class="settings-item"><div class="settings-item-info"><strong>Clear Trash on Exit</strong><span>Automatically empty the recycle bin when closing the app</span></div><div class="settings-control"><input type="checkbox" data-setting="clearTrashOnExit"></div></div>
+          <div class="settings-item"><div class="settings-item-info"><strong>Keep Trash for (days)</strong><span>Deleted items older than this are removed from the Trash Bin. It also keeps at most 100 items and 100 MB, dropping the oldest deleted folder first.</span></div><div class="settings-control"><input type="number" data-setting="trashRetentionDays" min="1" max="365" style="width: 80px;"></div></div>
 
           <h3 class="settings-category-title">Local History</h3>
           <div class="settings-item"><div class="settings-item-info"><strong>Local History</strong><span>Keep earlier versions of a code file each time it is saved (Explorer &gt; Timeline). Locked files are never kept.</span></div><div class="settings-control"><select data-setting="localHistory"><option value="On">On</option><option value="Off">Off</option></select></div></div>
@@ -2056,6 +2059,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     keysToWipe.forEach(k => localStorage.removeItem(k));
                     // the installed extensions live in IndexedDB (CodeMiniExtensions), named like the localStorage keys: same rule
                     if (window.CodeMiniExtensions && window.CodeMiniExtensions.purge) await window.CodeMiniExtensions.purge(k => k.includes(winId) || k.includes(activeWin.db));
+                    if (window.CodeMiniTrash && window.CodeMiniTrash.clear) await window.CodeMiniTrash.clear(activeWin.db);   // this profile's Trash Bin items (IndexedDB)
                     const updatedWindows = windowsData.filter(w => w.id !== winId);
                     localStorage.setItem('codemini_windows', JSON.stringify(updatedWindows));
                     let pStates = JSON.parse(localStorage.getItem('codemini_profile_states')) || {};
@@ -2101,6 +2105,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     keysToWipe.forEach(k => localStorage.removeItem(k));
                     if (window.CodeMiniExtensions && window.CodeMiniExtensions.purge) await window.CodeMiniExtensions.purge(k => (k.startsWith('codemini_') || k.startsWith('codemini-')) && !profileTokens.some(tok => k.includes(tok)));
+                    if (window.CodeMiniTrash && window.CodeMiniTrash.clear) await window.CodeMiniTrash.clear('CodeMiniDB');   // the native window's Trash Bin items (IndexedDB)
                   }
 
                   // reload() is asynchronous: the page keeps running until the new one takes

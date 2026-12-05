@@ -25,6 +25,7 @@
         A({ id: 'filesystem', medium: 'idb', name: ['CodeMiniDB', 'CodeMiniDB_*'], scope: 'database', holds: 'Files and folders with content, and Git objects (stores filesystem and gitobjects)', sensitivity: 'content', inExport: true, limit: {}, note: 'Git objects have no cleanup yet.' }),
         A({ id: 'history', medium: 'idb', name: 'CodeMiniHistory', scope: 'database', holds: 'Local History snapshots and hot exit backups', sensitivity: 'content', limit: { maxItems: 50, maxAgeDays: 14, maxChars: 64000000 }, clear: { label: 'Clear history', safe: true } }),
         A({ id: 'device-key', medium: 'idb', name: 'codemini_shield', scope: 'global', holds: 'The non-extractable device key', sensitivity: 'secret', survivesReset: true }),
+        A({ id: 'trash', medium: 'idb', name: 'CodeMiniTrash/items', owner: 'trash-store.js', scope: 'database', holds: 'The Trash Bin: one record per deleted file or folder, with its parentId so a folder restores whole', sensitivity: 'content', limit: { maxItems: 100, maxBytes: 100 * 1024 * 1024, maxAgeDays: 30 }, clear: { label: 'Empty Trash', safe: false } }),
         A({ id: 'extensions', medium: 'idb', name: 'CodeMiniExtensions/installed', owner: 'extensions.js', scope: 'profile', holds: 'Installed themes and snippet packs, one list per window or profile', sensitivity: 'content', limit: { maxItems: 100, maxBytes: 3 * 1024 * 1024 }, clear: { label: 'Uninstall', safe: false } }),
         // ---- Cache Storage
         A({ id: 'app-shell', medium: 'cache', name: 'codemini-static-*', owner: 'sw.js', scope: 'global', holds: 'The app shell', sensitivity: 'derived' }),
@@ -46,7 +47,7 @@
         A({ id: 'recently-closed', medium: 'local', name: 'codemini_recently_closed_*', scope: 'window', holds: 'Recently closed tabs', sensitivity: 'personal', trim: 'clear', order: 2 }),
         A({ id: 'quickopen-recent', medium: 'local', name: 'codemini_quickopen_recent_*', scope: 'window', holds: 'Quick Open recents', sensitivity: 'derived', trim: 'clear', order: 3 }),
         A({ id: 'search-store', medium: 'local', name: 'codemini_search_store_*', scope: 'window', holds: 'Search state', sensitivity: 'derived', trim: 'clear', order: 4, note: 'Not capped in the code.' }),
-        A({ id: 'trash', medium: 'local', name: 'codemini_recycle_bin_*', scope: 'database', holds: 'The Trash Bin: full file records with content', sensitivity: 'content', limit: { maxItems: 20 }, clear: { label: 'Empty Trash', safe: false }, trim: 'halve', order: 5, debt: 'Belongs in IndexedDB (spec feature 31); unbounded per item today.' }),
+        A({ id: 'trash-legacy', medium: 'local', name: 'codemini_recycle_bin_*', owner: 'trash-store.js', scope: 'database', holds: 'The old Trash Bin (full file records). Imported into IndexedDB once, then removed; it exists only if that import failed or was never reached.', sensitivity: 'content', limit: { maxItems: 20 }, trim: 'halve', order: 5 }),
         // ---- other media
         A({ id: 'preview-storage', medium: 'runner', name: '__cmd:*', scope: 'profile', holds: 'The previewed pages\' own storage', sensitivity: 'content', clear: { label: 'Clear preview storage', safe: true } }),
         A({ id: 'service-worker', medium: 'sw', name: '/', scope: 'global', holds: 'The service worker registration', sensitivity: 'derived' })
@@ -115,6 +116,13 @@
         }
         return fail('quota', trimmed);
     }
+    // One notification per kind of failure per page load (a failing area must not flood the bell).
+    const told = new Set();
+    function notifyFailure(id, title, text) {
+        if (!W || !W.CodeMiniNotifications || told.has(id)) return false;
+        told.add(id);
+        try { W.CodeMiniNotifications.add({ id, kind: 'storage', source: 'Storage', title, text }); return true; } catch (e) { return false; }
+    }
     let alerted = 0;
     function alertOnce(r, key, opts) {
         const msg = r.reason === 'too-big' ? 'A setting or list was too large for the browser\'s small key-value storage, so it was not saved there.' : 'The browser had no room left to save a change. What you were working on is still open; export your files to be safe.';
@@ -128,6 +136,7 @@
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (W) {
         W.CodeMiniStorage = Object.freeze(Object.assign({}, api, {
+            notifyFailure,
             settingNames: () => (typeof W.getDefaultSettings === 'function' ? Object.keys(W.getDefaultSettings()) : []),
             report: () => localReport(localStorage, typeof W.getDefaultSettings === 'function' ? Object.keys(W.getDefaultSettings()) : null)
         }));

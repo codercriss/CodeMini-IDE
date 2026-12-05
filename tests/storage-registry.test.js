@@ -42,7 +42,7 @@ t('keys are recognised, the secret ones before the general Git state, and what n
   assert.strictEqual(c('codemini_git_gh_profile'), 'git-state');
   assert.strictEqual(c('codemini_git_reflog_CodeMiniDB'), 'git-state');
   assert.strictEqual(c('codemini_vault_win_default'), 'vault');
-  assert.strictEqual(c('codemini_recycle_bin_CodeMiniDB'), 'trash');
+  assert.strictEqual(c('codemini_recycle_bin_CodeMiniDB'), 'trash-legacy', 'the old Trash key, which is only imported and removed now');
   assert.strictEqual(c('codemini_notifications'), 'notifications');
   assert.strictEqual(c('codemini_windows'), 'windows');
   assert.strictEqual(c('codemini_nowisland_state_win_default'), 'layout');
@@ -54,6 +54,16 @@ t('keys are recognised, the secret ones before the general Git state, and what n
   assert.strictEqual(c('codemini_fontSize'), null, 'settings are only known when the names are given');
   assert.strictEqual(c('codemini_made_up_key', ['fontSize']), null);
   assert.strictEqual(c('somebody_elses_key'), null);
+});
+t('the Trash Bin is registered where it now lives, with the spec\'s limits, and the old key is not a place it is kept', () => {
+  const tr = R.find('trash');
+  assert.strictEqual(tr.medium, 'idb'); assert.strictEqual(tr.name, 'CodeMiniTrash/items');
+  assert.deepStrictEqual([tr.limit.maxItems, tr.limit.maxBytes, tr.limit.maxAgeDays], [100, 100 * 1024 * 1024, 30]);
+  const ts = read('js/core/trash-store.js');
+  assert.ok(ts.includes("name: 'CodeMiniTrash'") && ts.includes("store: 'items'"), 'the registry names the database the code opens');
+  const T = require('../js/core/trash-store.js');
+  assert.deepStrictEqual([T.LIMITS.maxItems, T.LIMITS.maxBytes, T.LIMITS.defaultDays], [tr.limit.maxItems, tr.limit.maxBytes, tr.limit.maxAgeDays], 'the registry and the code agree');
+  assert.ok(R.find('trash-legacy').trim === 'halve');
 });
 t('the Extensions list is registered where it now lives, with its limits', () => {
   const e = R.find('extensions');
@@ -89,10 +99,10 @@ t('when the store is full it trims expendable areas one at a time, in order, and
   assert.ok(s.getItem('codemini_quickopen_recent_w'), 'the next area was not touched');
   assert.ok(s.getItem('codemini_vault_w') && s.getItem('codemini_ui_state_w'), 'secrets and settings are never trimmed');
 });
-t('the Trash Bin loses its older half first, not everything', () => {
+t('the old Trash key loses its older half first, not everything', () => {
   const s = fake(245, { codemini_recycle_bin_db: JSON.stringify(['old1', 'old2', 'new1', 'new2']) });
   const r = R.safeSet('codemini_new', 'v'.repeat(190), { storage: s, onFail: () => {} });
-  assert.strictEqual(r.ok, true); assert.deepStrictEqual(r.trimmed, ['trash']);
+  assert.strictEqual(r.ok, true); assert.deepStrictEqual(r.trimmed, ['trash-legacy']);
   assert.deepStrictEqual(JSON.parse(s.getItem('codemini_recycle_bin_db')), ['new1', 'new2']);
 });
 t('when nothing expendable is left it fails with a reason, keeps what it did not trim, and raises one failure (never throws)', () => {
