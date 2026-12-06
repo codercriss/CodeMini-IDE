@@ -54,7 +54,7 @@ t('the Trash Bin row: empty has no button; with items it says how many, the limi
 });
 t('every row that deletes something asks first, and says what it deletes', () => {
   const m = U.buildModel(base({ trash: { count: 2, bytes: 1 }, closed: 2, libraries: { word: 'Ready offline', caches: ['codemini-dynamic-v1'] } }));
-  m.sections.forEach((s) => s.rows.forEach((r) => { if (r.action && r.action.danger) assert.ok(r.action.confirm && r.action.confirm.length > 10, r.id + ' arms a confirm'); }));
+  m.sections.forEach((s) => s.rows.forEach((r) => { if (r.action && r.action.danger) assert.ok((r.action.confirm && r.action.confirm.length > 10) || r.action.dialog, r.id + ' arms a confirm or opens the existing confirm window'); }));
   ['empty-trash', 'clear-history', 'clear-libraries'].forEach((id) => assert.ok(m.sections.some((s) => s.rows.some((r) => r.action && r.action.id === id)), id));
   assert.strictEqual(row(m, 'closed').action.danger, false, 'closing the recent-tabs list is not a danger');
 });
@@ -77,8 +77,16 @@ t('Security data is informational: the vault and the device key cannot be cleare
   ['present', 'missing', 'unsupported', 'unknown'].forEach((k) => assert.ok(row(U.buildModel(base({ deviceKey: k })), 'devicekey').status.word, k));
   assert.strictEqual(row(U.buildModel(base({ deviceKey: 'missing' })), 'devicekey').status.tone, 'warn');
 });
+t('Reset: "Reset this profile" opens the existing confirm window, and "Erase everything" needs the exact word typed', () => {
+  const m = U.buildModel(base());
+  const rp = row(m, 'reset-profile'); assert.deepStrictEqual([rp.action.id, rp.action.dialog, rp.action.danger], ['reset-profile', true, true]);
+  assert.ok(/device key and the downloaded libraries are not touched/.test(rp.text), 'the scope is spelled out');
+  const ea = row(m, 'erase-all'); assert.strictEqual(ea.typed.word, 'ERASE'); assert.strictEqual(ea.action, undefined, 'no one-press button');
+  assert.ok(/cannot be recovered afterwards/.test(ea.text) && /all windows and profiles/.test(ea.text) && /device key/.test(ea.text) && /Export your work first/.test(ea.text));
+  assert.strictEqual(ea.typed.word, require('../js/core/erase-all.js').WORD, 'the page and the eraser agree on the word');
+});
 t('the sections come in the spec\'s order', () => {
-  assert.deepStrictEqual(U.buildModel(base({ local: { total: 1, overKey: [], overBudget: false, unknown: [] } })).sections.map((s) => s.id), ['usage', 'kv', 'recovery', 'cache', 'security']);
+  assert.deepStrictEqual(U.buildModel(base({ local: { total: 1, overKey: [], overBudget: false, unknown: [] } })).sections.map((s) => s.id), ['usage', 'kv', 'recovery', 'cache', 'security', 'reset']);
 });
 t('the page draws with textContent only, and Settings, the scripts and the styles know about it', () => {
   const ui = read('js/core/storage-ui.js');

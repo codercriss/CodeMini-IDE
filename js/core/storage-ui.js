@@ -1,9 +1,8 @@
 // Settings > Storage (UI/UX specs, feature 31): what CodeMini keeps on this device, how full it is, and the few things you can clear from here.
 // The page is described as plain data first (`buildModel`, pure, tested in Node) and drawn from it second (`render`, DOM, tested in a browser).
 //
-// In this first release (see OPEN-ITEMS): USAGE and Protection, the small key-value storage against its 256 KB / 1 MB rules, HISTORY AND RECOVERY
-// (Trash Bin, Local History, Recently closed), APP CACHE (libraries), and SECURITY DATA (informational). Not here yet: YOUR WORK (sizes, export,
-// delete per workspace), CLEAN UP suggestions, BACKUP, PREVIEW STORAGE, renaming Factory Reset to "Reset this profile" and "Erase everything".
+// In this first release (see OPEN-ITEMS): USAGE and Protection, YOUR WORK (sizes, export and delete per workspace), the small key-value storage against its 256 KB / 1 MB rules, HISTORY AND RECOVERY
+// (Trash Bin, Local History, Recently closed), APP CACHE (libraries), and SECURITY DATA (informational). Not here yet: CLEAN UP suggestions, BACKUP, PREVIEW STORAGE, (Reset and Erase everything are here now.)
 // Everything is drawn with textContent; nothing builds HTML from text. Confirms are inline (press once to arm, again to do it), never a modal.
 (function (root) {
     'use strict';
@@ -41,6 +40,21 @@
             action: persisted === false && i.canProtect ? { id: 'protect', label: 'Protect storage' } : null
         }] });
 
+        if (i.work && Array.isArray(i.work.items)) {
+            const Wk = i.work, K = root.CodeMiniWork || (typeof require === 'function' ? (() => { try { return require('./work-storage.js'); } catch (e) { return null; } })() : null);
+            const ago = (ts) => (K ? K.ago(ts, Wk.now) : '');
+            const measured = Wk.items.some((x) => Wk.measured && Wk.measured[x.id]);
+            const wrows = [{ id: 'work-measure', title: 'Sizes', text: 'What each workspace takes. This reads every file once, so it is only done when you ask.', actions: [{ id: 'measure-work', label: measured ? 'Measure again' : 'Measure sizes' }] }];
+            Wk.items.forEach((it) => {
+                const m = Wk.measured && Wk.measured[it.id];
+                const text = !m ? 'Not measured yet.' : m.ok === false ? 'It could not be read (' + m.error + ').' : plural(m.files, 'file') + ', ' + fmtBytes(m.bytes) + ', last changed ' + ago(m.last) + '.' + (m.locked ? ' ' + plural(m.locked, 'locked file') + (m.locked === 1 ? ' is' : ' are') + ' left out of an export.' : '');
+                const actions = [{ id: 'export-work', arg: it.id, label: 'Export' }];
+                if (!it.root) actions.push({ id: 'delete-work', arg: it.id, label: 'Delete', danger: true, confirm: 'Delete "' + it.name + '"' + (m && m.ok !== false ? ' and its ' + plural(m.files, 'file') : '') + ' for good? Export it first if you may want it.' });
+                wrows.push({ id: 'work-' + it.id, title: it.name + (it.open ? ' (open now)' : ''), text, actions });
+            });
+            sections.push({ id: 'work', title: 'Your work', rows: wrows });
+        }
+
         const L = i.local;
         const keyLimit = i.keyLimit || 262144, siteLimit = i.siteLimit || 1048576;
         const rows = [];
@@ -76,6 +90,10 @@
             { id: 'devicekey', title: 'Device key', text: dk.text, status: { word: dk.word, tone: dk.tone }, locked: true },
             { id: 'trust', title: 'Workspace Trust decisions', text: i.trustRecords ? plural(i.trustRecords, 'decision') + ' saved. Manage them in Settings > Security.' : 'None saved.', status: null }
         ] });
+        sections.push({ id: 'reset', title: 'Reset', rows: [
+            { id: 'reset-profile', title: 'Reset this profile', text: 'Removes this profile\'s files, workspaces and the storage its Live Preview pages created. Other windows with profiles, the device key and the downloaded libraries are not touched. A window asks you to confirm.', action: { id: 'reset-profile', label: 'Reset this profile', danger: true, dialog: true } },
+            { id: 'erase-all', title: 'Erase everything in this browser', text: 'Removes all windows and profiles, every database, all caches, the offline copy of the app, the device key and the saved vault. This cannot be undone, and sealed keys (your GitHub token, the My Keys vault) cannot be recovered afterwards. Export your work first, and close other CodeMini tabs.', typed: { word: 'ERASE', open: 'Erase everything\u2026', label: 'Erase everything', placeholder: 'Type ERASE to confirm' } }
+        ] });
         return { usage, sections };
     }
 
@@ -104,6 +122,8 @@
             });
         } catch (e) { return 'unknown'; }
     }
+    let workMeasured = {};          // sizes found by the last Measure, kept while the page redraws; a delete or a new measure updates it
+    const rowMsg = {};              // what an action said (an error or a note), shown once in its row after the redraw
     async function gather() {
         const S = W.CodeMiniStorage, st = (W.appSettings || {});
         let estimate = null, persisted = null;
@@ -121,6 +141,7 @@
             estimate, persisted, canProtect: !!(W.CodeMiniAlerts && W.CodeMiniAlerts.canProtectStorage && W.CodeMiniAlerts.canProtectStorage()), local,
             trash: { count: bin.length, bytes: trashBytes }, trashDays: Number(st.trashRetentionDays) || 30,
             closed: (W.recentlyClosed || []).length, history: { days: Number(st.historyMaxDays) || 14, versions: Number(st.historyMaxEntries) || 50 },
+            work: W.CodeMiniWork ? { items: W.CodeMiniWork.items(), measured: workMeasured, now: Date.now() } : null,
             libraries: libs, deviceKey: await deviceKeyState(), vault: !!localStorage.getItem('codemini_vault_' + winId()), trustRecords,
             keyLimit: S && S.LOCAL_KEY_MAX, siteLimit: S && S.LOCAL_SITE_MAX
         };
@@ -133,6 +154,11 @@
         'clear-history': async () => { if (W.CodeMiniHistory && W.CodeMiniHistory.clearAllHistory) await W.CodeMiniHistory.clearAllHistory(); },
         'clear-closed': async () => { if (W.recentlyClosed) { W.recentlyClosed.length = 0; if (W.renderStacks) { try { W.renderStacks(); } catch (e) { /* not drawn yet */ } } } },
         'clear-libraries': async () => { const ks = (await caches.keys()).filter((k) => k.indexOf('codemini-dynamic-') === 0); await Promise.all(ks.map((k) => caches.delete(k))); if (W.CodeMiniOffline && W.CodeMiniOffline.refresh) { try { await W.CodeMiniOffline.refresh(); } catch (e) { /* the cache is cleared either way */ } } },
+        'reset-profile': async () => { const b = document.getElementById('btnFactoryReset'); if (b) b.click(); },
+        'erase-all': async () => { if (!(W.CodeMiniErase && W.CodeMiniErase.run)) return { error: 'This page cannot erase right now.' }; const r = await W.CodeMiniErase.run(); return r.errors && r.errors.length ? { error: 'Some things could not be removed (' + r.errors.slice(0, 3).join('; ') + '). Nothing was reloaded. Close other CodeMini tabs and try again.' } : { done: true }; },
+        'measure-work': async () => { workMeasured = await W.CodeMiniWork.measureAll(); },
+        'export-work': async (id) => { const r = await W.CodeMiniWork.exportZip(id); if (r.error) return { error: r.error }; return { note: 'Exported ' + plural(r.files, 'file') + (r.lockedSkipped ? '; ' + plural(r.lockedSkipped, 'locked file') + ' left out' : '') + '.' }; },
+        'delete-work': async (id) => { const r = await W.CodeMiniWork.deleteWorkspace(id); if (r.error) return { error: r.error }; delete workMeasured[id]; return { note: 'Deleted.' }; },
         'manage-components': async () => { if (W.CodeMiniExtensionsUI && W.CodeMiniExtensionsUI.open) W.CodeMiniExtensionsUI.open('components'); }
     };
 
@@ -145,23 +171,44 @@
         if (r.status) ctl.appendChild(el('span', 'st-status st-' + r.status.tone, r.status.word));
         if (r.locked) { const lock = el('i', 'ri-lock-line st-lock'); lock.title = 'Cannot be cleared here'; ctl.appendChild(lock); }
         if (r.link) { const a = el('button', 'st-link', r.link.label); a.type = 'button'; a.dataset.stAction = r.link.id; a.addEventListener('click', () => ACTIONS[r.link.id] && ACTIONS[r.link.id]()); ctl.appendChild(a); }
-        if (r.action) {
-            const a = r.action, b = el('button', a.danger ? 'settings-danger-btn st-btn' : 'st-btn', a.label); b.type = 'button'; b.dataset.stAction = a.id;
+        if (r.typed) {
+            const ty = r.typed, open = el('button', 'settings-danger-btn st-btn', ty.open); open.type = 'button'; open.dataset.stAction = r.id;
+            open.addEventListener('click', () => {
+                ctl.textContent = '';
+                const input = el('input', 'st-typed'); input.type = 'text'; input.placeholder = ty.placeholder; input.autocomplete = 'off'; input.spellcheck = false; input.dataset.stTyped = r.id; input.setAttribute('aria-label', 'Type ' + ty.word + ' to confirm');
+                const go = el('button', 'settings-danger-btn st-btn', ty.label); go.type = 'button'; go.disabled = true; go.dataset.stConfirm = r.id;
+                const no = el('button', 'st-btn', 'Cancel'); no.type = 'button'; no.dataset.stCancel = r.id;
+                const msg = el('span', 'st-error'); msg.setAttribute('role', 'alert');
+                input.addEventListener('input', () => { go.disabled = input.value !== ty.word; });    // exactly the word: case, spaces and all
+                input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !go.disabled) go.click(); });
+                no.addEventListener('click', () => again());
+                go.addEventListener('click', async () => {
+                    go.disabled = true; input.disabled = true; no.disabled = true; go.textContent = 'Erasing\u2026';
+                    let out; try { out = await ACTIONS[r.id](); } catch (e) { out = { error: 'It failed: ' + ((e && e.message) || e) }; }
+                    if (out && out.error) { msg.textContent = out.error; go.textContent = ty.label; input.disabled = false; no.disabled = false; go.disabled = input.value !== ty.word; }
+                });
+                ctl.appendChild(input); ctl.appendChild(go); ctl.appendChild(no); ctl.appendChild(msg); input.focus();
+            });
+            ctl.appendChild(open);
+        }
+        (r.actions || (r.action ? [r.action] : [])).forEach((a) => {
+            const b = el('button', a.danger ? 'settings-danger-btn st-btn' : 'st-btn', a.label); b.type = 'button'; b.dataset.stAction = a.id; if (a.arg != null) b.dataset.stArg = a.arg;
             let armed = null;
             const disarm = () => { clearTimeout(armed); armed = null; };
-            const run = async (btn) => { btn.disabled = true; try { await ACTIONS[a.id](); } catch (e) { /* the page redraws with what is true now */ } again(); };
+            const run = async (btn) => { btn.disabled = true; let out; try { out = await ACTIONS[a.id](a.arg); } catch (e) { out = { error: 'It failed: ' + ((e && e.message) || e) }; } if (out && (out.error || out.note)) rowMsg[r.id] = out; again(); };
             b.addEventListener('click', () => {
                 if (!a.confirm) return run(b);
                 // press once to arm: the row shows what will happen with Confirm and Cancel; nothing is deleted yet
                 ctl.textContent = '';
                 const msg = el('span', 'st-confirm-text', a.confirm); msg.setAttribute('role', 'alert');
-                const yes = el('button', 'settings-danger-btn st-btn', 'Confirm'); yes.type = 'button'; yes.dataset.stConfirm = a.id;
-                const no = el('button', 'st-btn', 'Cancel'); no.type = 'button'; no.dataset.stCancel = a.id;
+                const yes = el('button', 'settings-danger-btn st-btn', 'Confirm'); yes.type = 'button'; yes.dataset.stConfirm = a.id; if (a.arg != null) yes.dataset.stArg = a.arg;
+                const no = el('button', 'st-btn', 'Cancel'); no.type = 'button'; no.dataset.stCancel = a.id; if (a.arg != null) no.dataset.stArg = a.arg;
                 yes.addEventListener('click', () => run(yes)); no.addEventListener('click', () => { disarm(); again(); });
                 ctl.appendChild(msg); ctl.appendChild(yes); ctl.appendChild(no); no.focus();
             });
             ctl.appendChild(b);
-        }
+        });
+        const said = rowMsg[r.id]; if (said) { delete rowMsg[r.id]; const m = el('span', said.error ? 'st-error' : 'st-note', said.error || said.note); m.setAttribute('role', said.error ? 'alert' : 'status'); ctl.appendChild(m); }
         item.appendChild(ctl); host.appendChild(item);
     }
     let drawing = 0;

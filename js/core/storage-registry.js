@@ -30,30 +30,37 @@
         // ---- Cache Storage
         A({ id: 'app-shell', medium: 'cache', name: 'codemini-static-*', owner: 'sw.js', scope: 'global', holds: 'The app shell', sensitivity: 'derived' }),
         A({ id: 'libraries', medium: 'cache', name: 'codemini-dynamic-*', owner: 'offline.js', scope: 'global', holds: 'Libraries and engines cached on first use', sensitivity: 'derived', clear: { label: 'Clear library cache', safe: true } }),
-        // ---- localStorage: secrets first
-        A({ id: 'github-token', medium: 'local', name: ['codemini_git_gh_token', 'codemini_git_gh_token_*', 'codemini_git_gh_tokenenc_*'], scope: 'global', holds: 'The GitHub token (sealed with the device key)', sensitivity: 'secret', limit: { maxChars: 4096 } }),
-        A({ id: 'vault', medium: 'local', name: ['codemini_vault_*', 'codemini_vaultcfg_*', 'codemini_vaultguard_*'], scope: 'window', holds: 'The encrypted My Keys vault, its options and its guard record', sensitivity: 'secret' }),
+        // ---- localStorage. {win} is a window id and {db} a database name, so a reset can ask "does this key belong to window X / database Y" exactly
+        // (never by whether the id appears somewhere in the key); * is any other variable part. First match wins: secrets come first.
+        A({ id: 'github-token', medium: 'local', name: ['codemini_git_gh_token', 'codemini_git_gh_token_{win}', 'codemini_git_gh_tokenenc_{win}'], scope: 'window', holds: 'The GitHub token (sealed with the device key)', sensitivity: 'secret', limit: { maxChars: 4096 } }),
+        A({ id: 'vault', medium: 'local', name: ['codemini_vault_{win}', 'codemini_vaultcfg_{win}', 'codemini_vaultguard_{win}'], scope: 'window', holds: 'The encrypted My Keys vault, its options and its guard record', sensitivity: 'secret' }),
+        A({ id: 'git-profile', medium: 'local', name: ['codemini_git_gh_profile', 'codemini_git_gh_profile_{win}'], scope: 'window', holds: 'The GitHub profile (name and avatar)', sensitivity: 'personal' }),
         // ---- localStorage: registry and settings
         A({ id: 'windows', medium: 'local', name: ['codemini_windows', 'codemini_active_window', 'codemini_profile_states', 'codemini_syncProfileSettings', 'codemini_theme_cache', 'codemini_runner', 'codemini_runner_url'], scope: 'global', holds: 'The window and profile registry and global switches', sensitivity: 'setting', limit: { maxChars: 32768 } }),
         A({ id: 'settings', medium: 'local', name: '<settings>', scope: 'window', holds: 'Settings per window and profile (codemini_<name> or codemini_<window>_<name>)', sensitivity: 'setting', limit: { maxChars: 8192 }, note: 'Recognised by the names getDefaultSettings() reports.' }),
-        A({ id: 'layout', medium: 'local', name: ['codemini_ui_state_*', 'codemini_activity_state_*', 'codemini_nowisland_state_*', 'codemini_preview_state_*', 'codemini_sidebar_width_*', 'codemini_bottom_panel_height_*', 'codemini_split_ratio_*', 'codemini_timeline_*', 'codemini_diff_view', 'codemini_tasksPinned', 'codemini_pv_prefs', 'codemini_explorerDefaultView', 'codemini_preview_reload_mode'], scope: 'window', holds: 'Layout and interface state', sensitivity: 'setting', limit: { maxChars: 16384 } }),
-        A({ id: 'ext-ui', medium: 'local', name: ['codemini_quote_favorites', 'codemini_today_collapsed', 'codemini_offline_collapsed', 'codemini_keepOffline', 'codemini_*_keepOffline', 'codemini_extTheme', 'codemini_*_extTheme'], owner: 'today.js, offline.js, extensions.js', scope: 'window', holds: 'Favourite quotes, collapsed sections of the Now Island, the components kept offline, the installed theme in use', sensitivity: 'setting', limit: { maxChars: 16384 } }),
-        A({ id: 'session', medium: 'local', name: 'codemini_session_*', scope: 'window', holds: 'Open tabs (names, ids and types, no content)', sensitivity: 'personal' }),
-        A({ id: 'misc', medium: 'local', name: ['codemini_alerts_state', 'codemini_autosave_last_mode', 'codemini_helpFeedbackDraft', 'codemini_*_helpFeedbackDraft', 'codemini_member_since_*', 'codemini_keybindings', 'codemini_snippets'], scope: 'window', holds: 'Alert timers, last auto save mode, a draft, the profile date, shortcuts and snippets', sensitivity: 'setting' }),
-        A({ id: 'trust', medium: 'local', name: ['codemini_trust_records_*', 'codemini_trust_banner_dismissed_*'], scope: 'workspace', holds: 'Workspace Trust decisions and a banner flag', sensitivity: 'personal', clear: { label: 'Clear trust decisions', safe: true } }),
-        A({ id: 'git-state', medium: 'local', name: 'codemini_git_*', scope: 'database', holds: 'Git state, the reflog and the GitHub profile', sensitivity: 'content', note: 'Reflog size is not capped.' }),
+        A({ id: 'layout', medium: 'local', name: ['codemini_ui_state_{win}', 'codemini_activity_state_{win}', 'codemini_nowisland_state_{win}', 'codemini_preview_state_{win}', 'codemini_sidebar_width_{win}', 'codemini_bottom_panel_height_{win}', 'codemini_split_ratio_{win}', 'codemini_timeline_height_{win}', 'codemini_timeline_open', 'codemini_diff_view', 'codemini_tasksPinned', 'codemini_pv_prefs', 'codemini_explorerDefaultView', 'codemini_preview_reload_mode'], scope: 'window', holds: 'Layout and interface state', sensitivity: 'setting', limit: { maxChars: 16384 } }),
+        A({ id: 'ext-ui', medium: 'local', name: ['codemini_quote_favorites', 'codemini_today_collapsed', 'codemini_offline_collapsed', 'codemini_keepOffline', 'codemini_{win}_keepOffline', 'codemini_extTheme', 'codemini_{win}_extTheme', 'codemini_{win}_explorerDefaultView'], owner: 'today.js, offline.js, extensions.js', scope: 'window', holds: 'Favourite quotes, collapsed sections of the Now Island, the components kept offline, the installed theme in use', sensitivity: 'setting', limit: { maxChars: 16384 } }),
+        A({ id: 'session', medium: 'local', name: 'codemini_session_{win}', scope: 'window', holds: 'Open tabs (names, ids and types, no content)', sensitivity: 'personal' }),
+        A({ id: 'console-state', medium: 'local', name: 'codemini_console_{win}_*', scope: 'window', holds: 'The console\'s saved output per language', sensitivity: 'content' }),
+        A({ id: 'terminal-state', medium: 'local', name: 'codemini-term-{win}-state-*', scope: 'window', holds: 'A terminal\'s saved state', sensitivity: 'content' }),
+        A({ id: 'misc', medium: 'local', name: ['codemini_alerts_state', 'codemini_autosave_last_mode', 'codemini_helpFeedbackDraft', 'codemini_{win}_helpFeedbackDraft', 'codemini_member_since_{win}', 'codemini_keybindings', 'codemini_snippets', 'codemini_extensions', 'codemini_{win}_extensions'], scope: 'window', holds: 'Alert timers, last auto save mode, a draft, the profile date, shortcuts and snippets, and the old (pre-IndexedDB) Extensions list that is imported once', sensitivity: 'setting' }),
+        A({ id: 'trust', medium: 'local', name: ['codemini_trust_records_{win}', 'codemini_trust_banner_dismissed_{win}', 'codemini_trust_records_main', 'codemini_trust_banner_dismissed_main'], scope: 'window', holds: 'Workspace Trust decisions and a banner flag (the scope is a profile window\'s id, or "main")', sensitivity: 'personal', clear: { label: 'Clear trust decisions', safe: true } }),
+        A({ id: 'git-state', medium: 'local', name: 'codemini_git_*_{db}', scope: 'database', holds: 'Git state, the reflog and the GitHub profile', sensitivity: 'content', note: 'Reflog size is not capped.' }),
         // ---- localStorage: areas that may be trimmed to make room for a write, in this order
         A({ id: 'notifications', medium: 'local', name: 'codemini_notifications', scope: 'window', holds: 'Notifications', sensitivity: 'personal', limit: { maxItems: 100 }, trim: 'clear', order: 1 }),
-        A({ id: 'recently-closed', medium: 'local', name: 'codemini_recently_closed_*', scope: 'window', holds: 'Recently closed tabs', sensitivity: 'personal', trim: 'clear', order: 2 }),
-        A({ id: 'quickopen-recent', medium: 'local', name: 'codemini_quickopen_recent_*', scope: 'window', holds: 'Quick Open recents', sensitivity: 'derived', trim: 'clear', order: 3 }),
-        A({ id: 'search-store', medium: 'local', name: 'codemini_search_store_*', scope: 'window', holds: 'Search state', sensitivity: 'derived', trim: 'clear', order: 4, note: 'Not capped in the code.' }),
-        A({ id: 'trash-legacy', medium: 'local', name: 'codemini_recycle_bin_*', owner: 'trash-store.js', scope: 'database', holds: 'The old Trash Bin (full file records). Imported into IndexedDB once, then removed; it exists only if that import failed or was never reached.', sensitivity: 'content', limit: { maxItems: 20 }, trim: 'halve', order: 5 }),
+        A({ id: 'recently-closed', medium: 'local', name: 'codemini_recently_closed_{win}', scope: 'window', holds: 'Recently closed tabs', sensitivity: 'personal', trim: 'clear', order: 2 }),
+        A({ id: 'quickopen-recent', medium: 'local', name: 'codemini_quickopen_recent_{db}', scope: 'database', holds: 'Quick Open recents', sensitivity: 'derived', trim: 'clear', order: 3 }),
+        A({ id: 'search-store', medium: 'local', name: 'codemini_search_store_{win}', scope: 'window', holds: 'Search state', sensitivity: 'derived', trim: 'clear', order: 4, note: 'Not capped in the code.' }),
+        A({ id: 'trash-legacy', medium: 'local', name: 'codemini_recycle_bin_{db}', owner: 'trash-store.js', scope: 'database', holds: 'The old Trash Bin (full file records). Imported into IndexedDB once, then removed; it exists only if that import failed or was never reached.', sensitivity: 'content', limit: { maxItems: 20 }, trim: 'halve', order: 5 }),
         // ---- other media
         A({ id: 'preview-storage', medium: 'runner', name: '__cmd:*', scope: 'profile', holds: 'The previewed pages\' own storage', sensitivity: 'content', clear: { label: 'Clear preview storage', safe: true } }),
         A({ id: 'service-worker', medium: 'sw', name: '/', scope: 'global', holds: 'The service worker registration', sensitivity: 'derived' })
     ]);
 
-    const globToRe = (g) => new RegExp('^' + g.split('*').map((p) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$');
+    const esc = (x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
+    // {win} and {db} match any text when classifying, and exactly one given id when asking who owns a key; * is any text.
+    const toRe = (g, ids) => new RegExp('^' + g.split(/(\{win\}|\{db\}|\*)/).map((p) => (p === '{win}' ? (ids && ids.win != null ? esc(ids.win) : '.+') : p === '{db}' ? (ids && ids.db != null ? esc(ids.db) : '.+') : p === '*' ? '.*' : esc(p))).join('') + '$');
+    const globToRe = (g) => toRe(g, null);
     const namesOf = (a) => (Array.isArray(a.name) ? a.name : [a.name]);
     const compiled = AREAS.map((a) => ({ area: a, res: namesOf(a).filter((n) => n !== '<settings>').map(globToRe), dynamic: namesOf(a).indexOf('<settings>') > -1 }));
 
@@ -68,6 +75,69 @@
             for (const n of set) { if (tail === n || tail.endsWith('_' + n)) return AREAS.find((a) => a.id === 'settings'); }
         }
         return null;
+    }
+
+    // Does this key belong to the window `id`? Exact: the id is placed where the registry puts it; a key that merely contains the id does not count.
+    // A setting is codemini_<window>_<name> for a profile window (names from getDefaultSettings(), plus the few other per-window names).
+    const PER_WINDOW_NAMES = ['extensions', 'keepOffline', 'extTheme', 'helpFeedbackDraft', 'explorerDefaultView'];
+    function ownedByWindow(key, id, settingNames) {
+        key = String(key); if (!id) return false;
+        for (const a of AREAS) {
+            if (a.medium !== 'local') continue;
+            for (const nm of namesOf(a)) if (nm.indexOf('{win}') > -1 && toRe(nm, { win: id }).test(key)) return true;
+        }
+        const names = new Set([...(settingNames ? [...settingNames] : []), ...PER_WINDOW_NAMES]);
+        const pre = 'codemini_' + id + '_';
+        return key.length > pre.length && key.indexOf(pre) === 0 && names.has(key.slice(pre.length));
+    }
+    function ownedByDb(key, db) {
+        key = String(key); if (!db) return false;
+        for (const a of AREAS) {
+            if (a.medium !== 'local') continue;
+            for (const nm of namesOf(a)) if (nm.indexOf('{db}') > -1 && toRe(nm, { db }).test(key) && !ownedByWindowShape(key)) return true;
+        }
+        return false;
+    }
+    // a key shaped like a window's own (a token, a vault...) is never a database's, even when a database name could match its tail
+    const ownedByWindowShape = (key) => AREAS.some((a) => a.medium === 'local' && namesOf(a).some((nm) => nm.indexOf('{win}') > -1 && toRe(nm, null).test(key)));
+
+    const ownedByDbShape = (key) => AREAS.some((a) => a.medium === 'local' && namesOf(a).some((nm) => nm.indexOf('{db}') > -1 && toRe(nm, null).test(key))) && !ownedByWindowShape(key);
+    const REGISTRY_KEYS = Object.freeze(['codemini_windows', 'codemini_active_window', 'codemini_profile_states']);
+    const isOurs = (k) => /^codemini[_-]/.test(k);
+    const keysOf = (st) => { const out = []; for (let i = 0; i < st.length; i++) out.push(st.key(i)); return out; };
+    // What a reset of a scope would remove, without removing it.
+    //  'profile': ctx { win, dbs: [the window's database and its workspaces' databases] }: that window's keys and those databases' keys, exactly.
+    //  'native':  ctx { profiles: [{ id, db }] }: every CodeMini key except the registry, anything owned by a profile window or by a profile's database
+    //             (a workspace database of a profile ends with _<its window id>), and keys nobody claims that carry a profile's id (kept, to be safe).
+    function planClear(st, scope, ctx, settingNames) {
+        const remove = [], keep = [], unclaimedNear = [], protectedUnknown = [];
+        const claimed = (k) => !!classifyLocal(k, settingNames) || ownedByWindowShape(k);
+        keysOf(st).forEach((k) => {
+            if (!isOurs(k) || REGISTRY_KEYS.indexOf(k) > -1) { keep.push(k); return; }
+            if (scope === 'profile') {
+                const hit = ownedByWindow(k, ctx.win, settingNames) || (ctx.dbs || []).some((d) => ownedByDb(k, d))
+                    || (ownedByDbShape(k) && k.length > ctx.win.length + 1 && k.slice(-(ctx.win.length + 1)) === '_' + ctx.win);   // a profile's workspace database ends with _<its window id>, even when its record is gone
+                if (hit) remove.push(k);
+                else { keep.push(k); if (!claimed(k) && (k.indexOf(ctx.win) > -1 || (ctx.dbs || []).some((d) => k.indexOf(d) > -1))) unclaimedNear.push(k); }
+                return;
+            }
+            const profs = ctx.profiles || [];
+            if (!claimed(k)) {
+                // nobody claims it: keep it when it carries a profile's id or database (the cautious old rule), remove it otherwise
+                if (profs.some((p) => k.indexOf(p.id) > -1 || k.indexOf(p.db) > -1)) { keep.push(k); protectedUnknown.push(k); return; }
+                remove.push(k); return;
+            }
+            // a registered key: a profile's if its window owns it, or its database does (a profile's workspace database ends with _<its window id>)
+            const theirs = profs.some((p) => ownedByWindow(k, p.id, settingNames) || ownedByDb(k, p.db) || (ownedByDbShape(k) && k.length > p.id.length + 1 && k.slice(-(p.id.length + 1)) === '_' + p.id));
+            if (theirs) { keep.push(k); return; }
+            remove.push(k);
+        });
+        return { remove, keep, unclaimedNear, protectedUnknown };
+    }
+    function clearScope(st, scope, ctx, settingNames) {
+        const plan = planClear(st, scope, ctx, settingNames);
+        plan.remove.forEach((k) => { try { st.removeItem(k); } catch (e) { /* keep going */ } });
+        return { removed: plan.remove, unclaimedNear: plan.unclaimedNear, protectedUnknown: plan.protectedUnknown };
     }
     const find = (id) => AREAS.find((a) => a.id === id) || null;
 
@@ -132,7 +202,7 @@
         try { W.CodeMiniNotifications.add({ id: 'storage-write-failed', kind: 'storage', source: 'Storage', title: 'CodeMini could not save', text: msg }); } catch (e) { /* no notifications yet */ }
     }
 
-    const api = Object.freeze({ LOCAL_KEY_MAX, LOCAL_SITE_MAX, MEDIA, SCOPES, SENSITIVITY, AREAS, find, classifyLocal, localReport, safeSet, isQuota });
+    const api = Object.freeze({ ownedByWindow, ownedByDb, planClear, clearScope, REGISTRY_KEYS, LOCAL_KEY_MAX, LOCAL_SITE_MAX, MEDIA, SCOPES, SENSITIVITY, AREAS, find, classifyLocal, localReport, safeSet, isQuota });
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (W) {
         W.CodeMiniStorage = Object.freeze(Object.assign({}, api, {

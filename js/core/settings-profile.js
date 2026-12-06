@@ -1504,7 +1504,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
           <h3 class="settings-category-title">System Actions</h3>
           <div class="settings-item"><div class="settings-item-info"><strong>Reset Settings</strong><span>Revert all preferences to default. (Does not affect other windows with profile).</span></div><div class="settings-control"><button class="settings-danger-btn" id="btnResetSettings">Reset Settings</button></div></div>
-          <div class="settings-item"><div class="settings-item-info"><strong>Factory Reset</strong><span>Wipe local files, databases, workspaces, and storage created by Live Preview pages. (Does not affect other windows with profile).</span></div><div class="settings-control"><button class="settings-danger-btn" id="btnFactoryReset">Factory Reset</button></div></div>
+          <div class="settings-item"><div class="settings-item-info"><strong>Reset this profile</strong><span>Wipe this profile's local files, databases, workspaces, and the storage its Live Preview pages created. (Does not affect other windows with profiles, the device key, or downloaded libraries. To remove everything CodeMini keeps in this browser, see Settings &gt; Storage.)</span></div><div class="settings-control"><button class="settings-danger-btn" id="btnFactoryReset">Reset this profile</button></div></div>
         </div>
 
         <div class="settings-content-section" id="set-storage" data-section-label="Storage">
@@ -1985,7 +1985,7 @@ document.addEventListener('DOMContentLoaded', () => {
               const activeWin = windowsData.find(w => w.id === winId) || { profile: false, id: 'win_default', db: 'CodeMiniDB', name: '- Native Window -' };
               const isProfile = activeWin.profile;
 
-              let promptTitle = isProfile ? 'Delete Profile Context' : 'Factory Reset (Native)';
+              let promptTitle = isProfile ? 'Delete Profile Context' : 'Reset this profile (Native)';
               let promptText = isProfile
                 ? `WARNING: This will permanently delete ALL workspaces, files, and settings for this isolated Profile ("${activeWin.name}"), including the storage its Live Preview pages created. Other windows will not be affected.`
                 : `WARNING: This will permanently delete ALL files, workspaces, and settings in the Native window, plus the storage (local/session storage and IndexedDB databases) created by pages you previewed in Live Preview. Your isolated Profile windows will remain untouched.`;
@@ -2026,7 +2026,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         // Local History and hot-exit copies of these databases' files live in a shared store: they go first.
                         if (window.CodeMiniHistory) await window.CodeMiniHistory.purgeDatabases([...workspaceDbs, dbName]);
                         await Promise.all([...workspaceDbs, dbName].map(deleteDbAndWait));
-                        resolve();
+                        resolve(workspaceDbs);   // the caller needs them: their localStorage keys are named after them
                       };
                       try {
                         const req = indexedDB.open(dbName);
@@ -2056,17 +2056,21 @@ document.addEventListener('DOMContentLoaded', () => {
                   };
 
                   if (isProfile) {
-                    await wipeDatabaseDeep(activeWin.db);
+                    const wsDbs = (await wipeDatabaseDeep(activeWin.db)) || [];
                     // the page storage this profile's previews created (its private __cmd:<db>: namespace)
                     if (window.wipePreviewStorage) await window.wipePreviewStorage({ domain: activeWin.db });
-                    const keysToWipe = [];
-                    for (let i = 0; i < localStorage.length; i++) {
-                      const key = localStorage.key(i);
-                      if (key.includes(winId) || key.includes(activeWin.db)) keysToWipe.push(key);
+                    // Exactly what the storage registry says belongs to this window and its databases (js/core/storage-registry.js clearScope):
+                    // never "any key that contains the id", which also caught win_10 when resetting win_1.
+                    const settingNames = Object.keys(window.getDefaultSettings());
+                    const S = window.CodeMiniStorage;
+                    if (S && S.clearScope) {
+                      const res = S.clearScope(localStorage, 'profile', { win: winId, dbs: [activeWin.db, ...wsDbs] }, settingNames);
+                      if (res.unclaimedNear.length) console.warn('Reset: keys that look like this profile\'s but are in no registry area, so they were kept:', res.unclaimedNear);
+                      // the installed extensions live in IndexedDB (CodeMiniExtensions), named like the localStorage keys: same rule
+                      if (window.CodeMiniExtensions && window.CodeMiniExtensions.purge) await window.CodeMiniExtensions.purge(k => S.ownedByWindow(k, winId, settingNames));
+                    } else {
+                      for (let i = localStorage.length - 1; i >= 0; i--) { const key = localStorage.key(i); if (key && (key.includes(winId) || key.includes(activeWin.db))) localStorage.removeItem(key); }   // registry missing: the old rule
                     }
-                    keysToWipe.forEach(k => localStorage.removeItem(k));
-                    // the installed extensions live in IndexedDB (CodeMiniExtensions), named like the localStorage keys: same rule
-                    if (window.CodeMiniExtensions && window.CodeMiniExtensions.purge) await window.CodeMiniExtensions.purge(k => k.includes(winId) || k.includes(activeWin.db));
                     if (window.CodeMiniTrash && window.CodeMiniTrash.clear) await window.CodeMiniTrash.clear(activeWin.db);   // this profile's Trash Bin items (IndexedDB)
                     const updatedWindows = windowsData.filter(w => w.id !== winId);
                     localStorage.setItem('codemini_windows', JSON.stringify(updatedWindows));
@@ -2098,21 +2102,19 @@ document.addEventListener('DOMContentLoaded', () => {
                       .filter(w => w.profile)
                       .flatMap(w => [w.id, w.db].filter(Boolean));
 
-                    const keysToWipe = [];
-                    for (let i = 0; i < localStorage.length; i++) {
-                      const key = localStorage.key(i);
-                      // 'codemini-' too: the terminal persists its history, current folder,
-                      // aliases, env vars and output under codemini-term-<winId>-state-<n>
-                      // (hyphen, not underscore), which the old 'codemini_' test never matched,
-                      // so terminals came back fully intact after a reset. Profile terminals
-                      // stay protected below because their keys contain the profile's id.
-                      if (!key.startsWith('codemini_') && !key.startsWith('codemini-')) continue;
-                      if (key === 'codemini_profile_states' || key === 'codemini_windows' || key === 'codemini_active_window') continue;
-                      if (profileTokens.some(tok => key.includes(tok))) continue;
-                      keysToWipe.push(key);
+                    // Through the storage registry (clearScope 'native'): every CodeMini key except the window registry and anything a profile window or a
+                    // profile's database owns (a profile's workspace database ends with _<its window id>). A key no area claims that carries a profile's
+                    // id is kept; the terminal's codemini-term-<winId>-state-<n> keys are a registered shape, so native terminals do reset.
+                    const settingNames = Object.keys(window.getDefaultSettings());
+                    const profiles = windowsData.filter(w => w.profile).map(w => ({ id: w.id, db: w.db }));
+                    const S = window.CodeMiniStorage;
+                    if (S && S.clearScope) {
+                      const res = S.clearScope(localStorage, 'native', { profiles }, settingNames);
+                      if (res.protectedUnknown.length) console.warn('Reset: keys in no registry area that carry a profile\'s id were kept:', res.protectedUnknown);
+                      if (window.CodeMiniExtensions && window.CodeMiniExtensions.purge) await window.CodeMiniExtensions.purge(k => /^codemini[_-]/.test(k) && !profiles.some(p => S.ownedByWindow(k, p.id, settingNames) || S.ownedByDb(k, p.db)));
+                    } else {
+                      for (let i = localStorage.length - 1; i >= 0; i--) { const key = localStorage.key(i); if (key && /^codemini[_-]/.test(key) && !['codemini_profile_states', 'codemini_windows', 'codemini_active_window'].includes(key) && !profileTokens.some(tok => key.includes(tok))) localStorage.removeItem(key); }   // registry missing: the old rule
                     }
-                    keysToWipe.forEach(k => localStorage.removeItem(k));
-                    if (window.CodeMiniExtensions && window.CodeMiniExtensions.purge) await window.CodeMiniExtensions.purge(k => (k.startsWith('codemini_') || k.startsWith('codemini-')) && !profileTokens.some(tok => k.includes(tok)));
                     if (window.CodeMiniTrash && window.CodeMiniTrash.clear) await window.CodeMiniTrash.clear('CodeMiniDB');   // the native window's Trash Bin items (IndexedDB)
                   }
 

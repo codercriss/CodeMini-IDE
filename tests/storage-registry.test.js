@@ -39,7 +39,7 @@ t('keys are recognised, the secret ones before the general Git state, and what n
   const c = (k, names) => { const a = R.classifyLocal(k, names); return a && a.id; };
   assert.strictEqual(c('codemini_git_gh_token'), 'github-token');
   assert.strictEqual(c('codemini_git_gh_tokenenc_win_2'), 'github-token');
-  assert.strictEqual(c('codemini_git_gh_profile'), 'git-state');
+  assert.strictEqual(c('codemini_git_gh_profile'), 'git-profile', 'the GitHub profile has its own area (a profile window owns its copy)');
   assert.strictEqual(c('codemini_git_reflog_CodeMiniDB'), 'git-state');
   assert.strictEqual(c('codemini_vault_win_default'), 'vault');
   assert.strictEqual(c('codemini_recycle_bin_CodeMiniDB'), 'trash-legacy', 'the old Trash key, which is only imported and removed now');

@@ -470,8 +470,7 @@ async function overflowCheck(page, label, touch) {
   const after = await savedExt(page);
   ok(!('codemini_win_other_extensions' in after) && 'codemini_extensions' in after, 'purge removes the lists it is told to and no others', Object.keys(after));
   // The real Factory Reset (native window): the installed lists go with everything else, including the IndexedDB record, and nothing is written back.
-  // (This holds with or without Factory Reset's own purge call: in the native window preview.js's wipePreviewStorage already deletes every IndexedDB database
-  // that is not CodeMiniDB*, which also takes CodeMiniHistory and codemini_shield. The purge is what protects the profile case, which this test does not reach.)
+  // (Factory Reset's own purge calls are what remove them: the preview wipe leaves every codemini... database alone, and tests/e2e/factory-reset.e2e.js turns red without them.)
   await page.evaluate(() => document.getElementById('settingsIconItem').click()); await sleep(1500);
   await page.evaluate(() => document.getElementById('btnFactoryReset').click()); await sleep(500);
   await Promise.all([page.waitForNavigation({ timeout: 30000 }).catch(() => null), page.evaluate(() => document.getElementById('genModalSubmit').click())]);

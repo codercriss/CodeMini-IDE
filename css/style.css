@@ -5789,3 +5789,7 @@ html.is-pwa code, html.is-pwa samp {
 .st-link:hover { text-decoration: underline; }
 .st-confirm-text { font-size: 12px; color: var(--text-main); }
 @media (max-width: 700px) { .st-controls { justify-content: flex-start; margin-top: 8px; } }
+.st-typed { font-size: 13px; padding: 6px 10px; border: 1px solid var(--border-color); background: var(--bg-white); color: var(--text-main); border-radius: 6px; width: 190px; max-width: 100%; }
+.st-error { flex-basis: 100%; font-size: 12px; color: var(--icon-red, #e5484d); }
+.st-error:empty { display: none; }
+.st-note { flex-basis: 100%; font-size: 12px; color: var(--text-muted); }
