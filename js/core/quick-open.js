@@ -179,7 +179,7 @@
     const curWindow = () => (typeof cellActiveWindow !== 'undefined' ? cellActiveWindow : null);
     const storageKey = () => 'codemini_quickopen_recent_' + (curDb() && curDb().name ? curDb().name : 'default');
     function loadRecents() { try { const v = JSON.parse(localStorage.getItem(storageKey()) || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch (e) { return []; } }
-    function saveRecents(list) { try { localStorage.setItem(storageKey(), JSON.stringify(list)); } catch (e) { /* storage full or blocked: recents are a convenience */ } }
+    function saveRecents(list) { try { window.CodeMiniStorage.safeSet(storageKey(), JSON.stringify(list)); } catch (e) { /* storage full or blocked: recents are a convenience */ } }
     function noteOpened(fileId) { if (fileId) saveRecents(pushRecent(loadRecents(), fileId, RECENT_MAX)); }
 
     // Every time a file's tab becomes the active one it counts as "recently opened".

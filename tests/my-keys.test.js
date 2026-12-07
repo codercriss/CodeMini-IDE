@@ -14,6 +14,7 @@ const mod = { exports: {} };
 const ctx = vm.createContext({
   module: mod, window: { crypto: webcrypto, btoa, atob }, TextEncoder, TextDecoder, console, Date, Math, JSON, Uint8Array, Array, Map, Set, Number, String, Error, Object, Promise
 });
+vm.runInContext(read('js/core/storage-registry.js'), ctx);   // my-keys.js writes the vault record through it, as in the page
 vm.runInContext(read('js/core/shield.js'), ctx);
 mod.exports = {}; // shield.js also sets module.exports; my-keys.js gets a fresh one
 vm.runInContext(read('js/core/my-keys.js'), ctx);
@@ -146,7 +147,7 @@ const entry = (over) => Object.assign({ id: 'a1b2c3d4e5f6a7b8', name: 'OpenAI pr
     assert.ok(!/\$\{esc\(e\.value\)\}|\$\{e\.value\}/.test(src), 'values are never templated into HTML');
   });
   await t('only ciphertext, settings and the attempt counter are written to storage', () => {
-    const sets = (src.match(/localStorage\.setItem\([^;]*;/g) || []).join('\n');
+    const sets = (src.match(/(?:localStorage\.setItem|CodeMiniStorage\.safeSet(?:Strict)?)\([^;]*;/g) || []).join('\n');   // every way this file writes to storage
     assert.ok(/recKey/.test(sets) && /cfgKey/.test(sets) && /guardKey/.test(sets) && /codemini_sidebar_width/.test(sets));
     assert.ok(!/sessionStorage|indexedDB/.test(src));
   });

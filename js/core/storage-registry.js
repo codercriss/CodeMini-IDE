@@ -139,6 +139,27 @@
         plan.remove.forEach((k) => { try { st.removeItem(k); } catch (e) { /* keep going */ } });
         return { removed: plan.remove, unclaimedNear: plan.unclaimedNear, protectedUnknown: plan.protectedUnknown };
     }
+
+    // ---- the export boundary (spec, "Export boundaries") ----
+    // Files, ZIP and Share exports include only `filesystem` content. Never: the vault, tokens, the Shield device key, trust decisions (and the keyrings of
+    // Agent Mini and Guard when they exist). The vault has its own backup file (the encrypted record, asked for by the person); that is not a files export.
+    const EXPORT_NEVER = Object.freeze(['github-token', 'vault', 'device-key', 'trust']);
+    function exportBoundary(areas) {
+        areas = areas || AREAS;
+        return { allowed: areas.filter((a) => a.inExport).map((a) => a.id), never: [...new Set([...EXPORT_NEVER, ...areas.filter((a) => a.sensitivity === 'secret').map((a) => a.id)])] };
+    }
+    // What is wrong with a list of areas as far as exports go: an empty list means the boundary holds.
+    function exportBoundaryViolations(areas) {
+        areas = areas || AREAS;
+        const b = exportBoundary(areas), out = [];
+        areas.forEach((a) => {
+            if (!a.inExport) return;
+            if (b.never.indexOf(a.id) > -1) out.push(a.id + ' is marked as part of an export, but it must never be');
+            else if (a.id !== 'filesystem') out.push(a.id + ' is marked as part of an export, but only the filesystem (files and folders) may be');
+        });
+        if (!areas.some((a) => a.id === 'filesystem' && a.inExport)) out.push('the filesystem area must be exportable');
+        return out;
+    }
     const find = (id) => AREAS.find((a) => a.id === id) || null;
 
     // What a Storage-like object holds, against the rules: every key's size (characters), keys over the single-key limit, the whole against the site
@@ -174,7 +195,7 @@
         const text = typeof value === 'string' ? value : JSON.stringify(value);
         const fail = (reason, trimmed, error) => { const r = { ok: false, reason, trimmed: trimmed || [], error: error || null }; alertOnce(r, key, opts); return r; };
         if (!storage) return fail('unavailable');
-        if (text.length > LOCAL_KEY_MAX) return fail('too-big');
+        if (text.length > LOCAL_KEY_MAX && !opts.allowLarge) return fail('too-big');          // allowLarge: a documented exception whose data is not capped yet
         try { storage.setItem(key, text); return { ok: true, trimmed: [] }; } catch (e) { if (!isQuota(e)) return fail('error', [], e); }
         const trimmed = [];
         const order = compiled.filter((c) => c.area.medium === 'local' && c.area.trim).sort((a, b) => a.area.order - b.area.order);
@@ -193,6 +214,24 @@
         told.add(id);
         try { W.CodeMiniNotifications.add({ id, kind: 'storage', source: 'Storage', title, text }); return true; } catch (e) { return false; }
     }
+    // Like safeSet, but throws a QuotaExceededError when the value could not be saved: for state that must never silently diverge (Git, the vault).
+    // The trimming and the one notification still happen first.
+    function safeSetStrict(key, value, opts) {
+        const r = safeSet(key, value, opts);
+        if (!r.ok) { const e = new Error(r.reason === 'too-big' ? 'This value is too large for the small key-value storage.' : 'The browser has no room left to save this (QuotaExceededError).'); e.name = 'QuotaExceededError'; e.code = 22; e.storage = r; throw e; }
+        return r;
+    }
+    // Serialises a state object so it fits one key: when it is over the 256 KB limit it drops the named bulky fields (a terminal's saved output), and
+    // then keeps only the newest entries of the named lists, so what matters (history, folder, aliases) survives and the output is what gives way.
+    function capState(state, o) {
+        o = o || {}; const limit = o.limit || LOCAL_KEY_MAX;
+        let text = JSON.stringify(state), trimmed = false;
+        if (text.length > limit) {
+            const copy = Object.assign({}, state); (o.drop || []).forEach((k) => { if (k in copy) copy[k] = ''; }); trimmed = true; text = JSON.stringify(copy);
+            Object.keys(o.trim || {}).forEach((k) => { if (text.length > limit && Array.isArray(copy[k])) { copy[k] = copy[k].slice(-o.trim[k]); text = JSON.stringify(copy); } });
+        }
+        return { text, trimmed };
+    }
     let alerted = 0;
     function alertOnce(r, key, opts) {
         const msg = r.reason === 'too-big' ? 'A setting or list was too large for the browser\'s small key-value storage, so it was not saved there.' : 'The browser had no room left to save a change. What you were working on is still open; export your files to be safe.';
@@ -202,7 +241,7 @@
         try { W.CodeMiniNotifications.add({ id: 'storage-write-failed', kind: 'storage', source: 'Storage', title: 'CodeMini could not save', text: msg }); } catch (e) { /* no notifications yet */ }
     }
 
-    const api = Object.freeze({ ownedByWindow, ownedByDb, planClear, clearScope, REGISTRY_KEYS, LOCAL_KEY_MAX, LOCAL_SITE_MAX, MEDIA, SCOPES, SENSITIVITY, AREAS, find, classifyLocal, localReport, safeSet, isQuota });
+    const api = Object.freeze({ exportBoundary, exportBoundaryViolations, EXPORT_NEVER, safeSetStrict, capState, ownedByWindow, ownedByDb, planClear, clearScope, REGISTRY_KEYS, LOCAL_KEY_MAX, LOCAL_SITE_MAX, MEDIA, SCOPES, SENSITIVITY, AREAS, find, classifyLocal, localReport, safeSet, isQuota });
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (W) {
         W.CodeMiniStorage = Object.freeze(Object.assign({}, api, {

@@ -23,11 +23,9 @@ window.createPersistentArray = function(storageKey) {
     const save = (arr) => {
         clearTimeout(debounceTimer);
         debounceTimer = setTimeout(() => {
-            try {
-                localStorage.setItem(storageKey, JSON.stringify(arr));
-            } catch (e) {
-                console.warn(`Storage quota exceeded for ${storageKey}.`);
-            }
+            // through the storage registry: when the browser is full it trims what can be trimmed and tells the user once, instead of dropping the write
+            const r = window.CodeMiniStorage.safeSet(storageKey, JSON.stringify(arr));
+            if (!r.ok) console.warn(`Could not save ${storageKey} (${r.reason}).`);
         }, 50); // Micro-batch mutations
     };
 

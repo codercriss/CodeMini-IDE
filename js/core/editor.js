@@ -1391,7 +1391,7 @@ function updateOpenedTabsRegistry() {
     if(window.renderStacks) window.renderStacks();
 
     if (window.appSettings && window.appSettings.restoreSession && typeof cellActiveWindow !== 'undefined') {
-        localStorage.setItem(`codemini_session_${cellActiveWindow.id}`, JSON.stringify(window.openedTabs));
+        window.CodeMiniStorage.safeSet(`codemini_session_${cellActiveWindow.id}`, JSON.stringify(window.openedTabs));
     }
 }
 

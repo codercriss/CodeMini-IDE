@@ -556,7 +556,7 @@
     const keepKey = () => (typeof W.getPrefixedKey === 'function' ? W.getPrefixedKey('keepOffline') : 'codemini_keepOffline');
     let keep = [];
     function loadKeep() { try { keep = parseKeep(localStorage.getItem(keepKey())); } catch (e) { keep = []; } }
-    function saveKeep() { try { if (keep.length) localStorage.setItem(keepKey(), JSON.stringify(keep)); else localStorage.removeItem(keepKey()); } catch (e) { /* not remembered */ } }
+    function saveKeep() { try { if (keep.length) window.CodeMiniStorage.safeSet(keepKey(), JSON.stringify(keep)); else localStorage.removeItem(keepKey()); } catch (e) { /* not remembered */ } }
     const isKeptPkg = (pkg) => isKept(pkg, keep);
     // On: it is downloaded now and stays (it is fetched again if the browser clears it). Off: it is saved the first time it is used, as before.
     async function setKeep(id, on) {

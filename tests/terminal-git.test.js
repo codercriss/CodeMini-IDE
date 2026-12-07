@@ -37,6 +37,7 @@ function world({ dbName = 'CodeMiniDB', rootId = 'root' } = {}) {
   const ctx = vm.createContext({ window: win, localStorage, document: { getElementById: () => null, addEventListener() {}, querySelector: () => null }, crypto: nodeCrypto.webcrypto, TextEncoder, console, setTimeout, setImmediate, Date, JSON, Math, Set, Map, Object, Array, Uint32Array, RegExp, Error, Promise, String, Number, parseInt });
   win.window = win; Object.assign(win, { localStorage });
   vm.runInContext(read('js/core/html-escape.js'), ctx);
+  vm.runInContext(read('js/core/storage-registry.js'), ctx);   // git.js and terminal-git.js write through it, as in the page
   vm.runInContext(read('js/git/git.js'), ctx);
   vm.runInContext(read('js/terminal/terminal-git.js'), ctx);
   const db = makeDb(dbName);

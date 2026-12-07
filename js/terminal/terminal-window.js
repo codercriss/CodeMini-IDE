@@ -106,7 +106,9 @@
                             envVars: termState.envVars,
                             outputHtml: output.innerHTML
                         };
-                        localStorage.setItem(stateKey, JSON.stringify(state));
+                        // the saved output is the bulky part: when the state is over the 256 KB limit the output gives way, the history, folder and aliases stay
+                        const capped = window.CodeMiniStorage.capState(state, { drop: ['outputHtml'], trim: { history: 200 } });
+                        window.CodeMiniStorage.safeSet(stateKey, capped.text);
                     };
                     
                     const clearState = () => {

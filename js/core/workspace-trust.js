@@ -100,7 +100,7 @@
         } catch (e) { return fallback; }
     }
     function writeJSON(key, value) {
-        try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage full/blocked: decision just won't persist */ }
+        try { window.CodeMiniStorage.safeSet(key, JSON.stringify(value)); } catch (e) { /* storage full/blocked: decision just won't persist */ }
     }
 
     function currentScope() {

@@ -166,7 +166,7 @@
     const storageKey = (w) => (typeof W.getPrefixedKey === 'function' ? W.getPrefixedKey('snippets', w && w.winId, w && w.isProfile) : 'codemini_snippets');
     const store = createStore({
         load: () => { try { return JSON.parse(localStorage.getItem(storageKey(pendingWin)) || 'null'); } catch (e) { return null; } },
-        save: (o) => { const k = storageKey(); if (Object.keys(o).length) localStorage.setItem(k, JSON.stringify(o)); else localStorage.removeItem(k); }
+        save: (o) => { const k = storageKey(); if (Object.keys(o).length) window.CodeMiniStorage.safeSet(k, JSON.stringify(o)); else localStorage.removeItem(k); }
     });
     store.reload();
 

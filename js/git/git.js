@@ -48,6 +48,11 @@
 //     are real).
 
 // --- Storage helpers ---------------------------------------------------
+// Git state is written through the storage registry's strict writer: when the browser is full it first trims what can be trimmed (notifications, recent
+// files, search state...), and if that is not enough it throws, as a raw write would, so a Git operation never believes it saved what it did not.
+// allowLarge: the Git keys (the log, a stash) are not capped yet, so the 256 KB rule is not applied to them (see OPEN-ITEMS).
+const gitSetStrict = (key, value) => window.CodeMiniStorage.safeSetStrict(key, value, { allowLarge: true });
+
 function gitStorageKey(dbName, suffix) { return `codemini_git_${suffix}_${dbName}`; }
 
 function getGitConfig(dbName) {
@@ -58,7 +63,7 @@ function getGitConfig(dbName) {
     return { currentBranch: 'main', authorName: 'You' };
 }
 function saveGitConfig(dbName, config) {
-    localStorage.setItem(gitStorageKey(dbName, 'config'), JSON.stringify(config));
+    gitSetStrict(gitStorageKey(dbName, 'config'), JSON.stringify(config));
 }
 // Returns the repo in the current { objects, refs, stash } shape, transparently
 // migrating the old { branches: { name: { commits: [...] } } } shape the very
@@ -171,7 +176,7 @@ function getGitRepo(dbName) {
 // IndexedDB flush has happened, so the tiny ref/tag/stash metadata is never
 // lost even if the (larger, async) object flush hasn't run yet.
 function saveGitRepoMetaOnly(dbName, repo) {
-    localStorage.setItem(gitStorageKey(dbName, 'repo'), JSON.stringify({ refs: repo.refs, tags: repo.tags, stash: repo.stash }));
+    gitSetStrict(gitStorageKey(dbName, 'repo'), JSON.stringify({ refs: repo.refs, tags: repo.tags, stash: repo.stash }));
 }
 // Persists refs/tags/stash to localStorage (small, bounded, unchanged from
 // before) and flushes any objects new since the last save to IndexedDB
@@ -250,7 +255,7 @@ function gitMoveRef(dbName, repo, branchName, newSha, reason) {
     let entries = gitGetReflog(dbName, branchName);
     entries.push({ id: gitNewId('rl'), ts: Date.now(), branch: branchName, from: oldSha, to: newSha, reason });
     if (entries.length > GIT_REFLOG_MAX) entries = entries.slice(-GIT_REFLOG_MAX);
-    localStorage.setItem(gitReflogKey(dbName, branchName), JSON.stringify(entries));
+    gitSetStrict(gitReflogKey(dbName, branchName), JSON.stringify(entries));
 }
 // Points a branch back at a specific reflog entry's "from" (or "to") sha -
 // real git's `git reset --hard HEAD@{n}` in spirit, but scoped to just
@@ -272,7 +277,7 @@ function getStagedPaths(dbName) {
     return [];
 }
 function saveStagedPaths(dbName, paths) {
-    localStorage.setItem(gitStorageKey(dbName, 'staged'), JSON.stringify(paths));
+    gitSetStrict(gitStorageKey(dbName, 'staged'), JSON.stringify(paths));
 }
 
 // --- Small utilities -----------------------------------------------------
@@ -916,7 +921,7 @@ function gitGetPendingMerge(dbName) {
     return null;
 }
 function gitSavePendingMerge(dbName, state) {
-    if (state) localStorage.setItem(gitStorageKey(dbName, 'mergestate'), JSON.stringify(state));
+    if (state) gitSetStrict(gitStorageKey(dbName, 'mergestate'), JSON.stringify(state));
     else {
         localStorage.removeItem(gitStorageKey(dbName, 'mergestate'));
         if (!gitGetPendingRebase(dbName)) gitClearNotice('git-conflict-' + dbName);
@@ -937,7 +942,7 @@ function gitGetPendingRebase(dbName) {
     return null;
 }
 function gitSavePendingRebase(dbName, state) {
-    if (state) localStorage.setItem(gitStorageKey(dbName, 'rebasestate'), JSON.stringify(state));
+    if (state) gitSetStrict(gitStorageKey(dbName, 'rebasestate'), JSON.stringify(state));
     else {
         localStorage.removeItem(gitStorageKey(dbName, 'rebasestate'));
         if (!gitGetPendingMerge(dbName)) gitClearNotice('git-conflict-' + dbName);
@@ -1943,11 +1948,11 @@ function gitRenameBranch() {
         // rename itself. The old name's reflog key is left in place, same
         // reasoning as a branch delete: still recoverable if needed.
         const oldHistory = gitGetReflog(dbName, oldName);
-        if (oldHistory.length) localStorage.setItem(gitReflogKey(dbName, newName), JSON.stringify(oldHistory));
+        if (oldHistory.length) gitSetStrict(gitReflogKey(dbName, newName), JSON.stringify(oldHistory));
         let renamedEntries = gitGetReflog(dbName, newName);
         renamedEntries.push({ id: gitNewId('rl'), ts: Date.now(), branch: newName, from: movedSha, to: movedSha, reason: `Renamed from "${oldName}"` });
         if (renamedEntries.length > GIT_REFLOG_MAX) renamedEntries = renamedEntries.slice(-GIT_REFLOG_MAX);
-        localStorage.setItem(gitReflogKey(dbName, newName), JSON.stringify(renamedEntries));
+        gitSetStrict(gitReflogKey(dbName, newName), JSON.stringify(renamedEntries));
         // Only repoint "current" if we renamed the branch that IS current; if the
         // user switched branches while this dialog was open, leave theirs alone.
         if (config.currentBranch === oldName) config.currentBranch = newName;
@@ -2618,7 +2623,7 @@ async function gitStoreDevice(winId, token, gen) {
     if (gen !== undefined && (gitTokenGen[winId] || 0) !== gen) return false;
     const prev = localStorage.getItem(key);
     try {
-        localStorage.setItem(key, JSON.stringify(rec));
+        window.CodeMiniStorage.safeSetStrict(key, JSON.stringify(rec));   // the token record is small; strict so a failed save is reported, never believed
         const back = await dev.open(purpose, JSON.parse(localStorage.getItem(key)));
         if (!back || back.t !== token) throw new Error('The stored token did not read back correctly.');
         return true;
@@ -2861,7 +2866,7 @@ function gitLog(action, message, level, details, dbNameOverride) {
         }
         entries.push(entry);
         if (entries.length > GIT_LOG_MAX) entries = entries.slice(-GIT_LOG_MAX);
-        localStorage.setItem(gitStorageKey(dbName, 'log'), JSON.stringify(entries));
+        gitSetStrict(gitStorageKey(dbName, 'log'), JSON.stringify(entries));
     } catch (e) {}
 }
 function gitBuildLogExport(dbName) {
@@ -3084,7 +3089,7 @@ async function gitConnectGitHub() {
     try {
         const profile = await gitAuthenticate(token);
         await gitSaveToken(token);
-        localStorage.setItem(gitProfileKey(), JSON.stringify(profile));
+        gitSetStrict(gitProfileKey(), JSON.stringify(profile));
         gitResetGithubCaches();
         gitClearNotice('git-token');
         delete ui.drafts.gitTokenInput; ui.sections.replaceToken = false;
@@ -3109,7 +3114,7 @@ async function gitVerifyGitHub(opts) {
     window.renderGitPanel();
     try {
         const profile = await gitAuthenticate(token);
-        localStorage.setItem(gitProfileKey(), JSON.stringify(profile));
+        gitSetStrict(gitProfileKey(), JSON.stringify(profile));
         gitClearNotice('git-token');
         if (!opts.silent) { gitSetResult(ui, 'auth', 'success', `Token is valid - @${profile.login}.`); gitAutoClearResult(ui, 'auth'); }
         else delete ui.results.auth;
@@ -3224,7 +3229,7 @@ function gitGetRemoteTracking(dbName, branch) {
     return null;
 }
 function gitSaveRemoteTracking(dbName, branch, tracking) {
-    localStorage.setItem(gitRemoteTrackingKey(dbName, branch), JSON.stringify(tracking));
+    gitSetStrict(gitRemoteTrackingKey(dbName, branch), JSON.stringify(tracking));
 }
 // Looks up the remote branch's current tip sha and message with a single
 // request (real git's `fetch`, minus downloading any actual content) and
@@ -3279,8 +3284,8 @@ async function gitCountRemoteAhead(ref, tipSha, sinceSha, maxDepth) {
     return { count, capped: count >= maxDepth, foundSince: cursor === sinceSha };
 }
 function gitSetRemote(dbName, full, branch, ui) {
-    localStorage.setItem(gitStorageKey(dbName, 'remoteRepo'), full);
-    if (branch) localStorage.setItem(gitStorageKey(dbName, 'remoteBranch'), branch);
+    gitSetStrict(gitStorageKey(dbName, 'remoteRepo'), full);
+    if (branch) gitSetStrict(gitStorageKey(dbName, 'remoteBranch'), branch);
     if (ui) { ui.drafts.gitRepoInput = full; if (branch) ui.drafts.gitRemoteBranchInput = branch; }
 }
 function gitUseRepo(full, branch) {
@@ -3529,7 +3534,7 @@ function gitGetSynced(dbName, branch, repoFull) {
     return null;
 }
 function gitSaveSynced(dbName, branch, rec) {
-    try { localStorage.setItem(gitSyncedKey(dbName, branch), JSON.stringify(rec)); } catch (e) {}
+    try { gitSetStrict(gitSyncedKey(dbName, branch), JSON.stringify(rec)); } catch (e) {}
 }
 // Local commits on `localBranch` that a push would still send. Counted from the last synced
 // local commit; with a remote that has been checked but never pushed to from here, that is every

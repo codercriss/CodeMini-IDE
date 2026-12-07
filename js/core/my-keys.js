@@ -202,7 +202,7 @@
         try { const rec = JP(raw); return validateRecord(rec) ? { state: 'ok', record: rec } : { state: 'damaged' }; } catch (e) { return { state: 'damaged' }; }
     }
     function writeRecord(w, rec) {
-        try { localStorage.setItem(recKey(w), JS(rec)); } catch (e) { throw new VaultError('storage'); }
+        try { window.CodeMiniStorage.safeSetStrict(recKey(w), JS(rec)); } catch (e) { throw new VaultError('storage'); }
     }
     function loadCfg(w) {
         let c = {};

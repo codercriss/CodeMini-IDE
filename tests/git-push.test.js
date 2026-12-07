@@ -16,6 +16,7 @@ let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('  ok', 
 // ---- the code under test, cut out of git.js by name --------------------------------------------------------------
 const grab = (from, to) => { const i = src.indexOf(from); const j = src.indexOf(to, i + from.length); assert(i >= 0 && j > i, `cannot find ${from}`); return src.slice(i, j); };
 const code = [
+  grab('const gitSetStrict =', '\n'),   // Git state is written through the storage registry's strict writer
   grab('function gitStorageKey(', '\n'),
   grab('function gitEsc(', 'function gitRelativeTime('),
   grab('function gitWalkAncestors(', '// --- Log graph'),
@@ -148,6 +149,7 @@ function makeEnv({ server, repo, branch = 'main', local = 'main' }) {
     gitAutoClearResult: () => {},
     getGitConfig: () => ({ currentBranch: env.local }), getGitRepo: () => env.repo
   });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/core/storage-registry.js'), 'utf8'), ctx);   // sets window.CodeMiniStorage on the sandbox's window
   vm.runInContext(code, ctx);
   const origSet = ctx.gitSetResult; ctx.gitSetResult = (u, k, level, text, extra) => { if (k === 'remote') texts.push(text); return origSet(u, k, level, text, extra); };
   env.ctx = ctx;

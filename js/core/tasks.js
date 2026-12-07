@@ -346,7 +346,7 @@
             const all = JSON.parse(localStorage.getItem(pinKey()) || '{}');
             const cur = Array.isArray(all[state.dbName]) ? all[state.dbName] : [];
             all[state.dbName] = cur.includes(label) ? cur.filter((x) => x !== label) : cur.concat(label);
-            localStorage.setItem(pinKey(), JSON.stringify(all));
+            window.CodeMiniStorage.safeSet(pinKey(), JSON.stringify(all));
         } catch (e) { /* storage unavailable: pins just do not persist */ }
         loadPins(); renderSidebar();
     }

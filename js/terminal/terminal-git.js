@@ -782,10 +782,10 @@
             delete repo.refs[oldName];
             await saveRepo(R);
             const history = gitGetReflog(R.dbName, oldName);
-            if (history.length) localStorage.setItem(gitReflogKey(R.dbName, newName), JSON.stringify(history));
+            if (history.length) window.CodeMiniStorage.safeSet(gitReflogKey(R.dbName, newName), JSON.stringify(history));
             const entries = gitGetReflog(R.dbName, newName);
             entries.push({ id: gitNewId('rl'), ts: Date.now(), branch: newName, from: moved, to: moved, reason: `Renamed from "${oldName}"` });
-            localStorage.setItem(gitReflogKey(R.dbName, newName), JSON.stringify(entries.slice(-GIT_REFLOG_MAX)));
+            window.CodeMiniStorage.safeSet(gitReflogKey(R.dbName, newName), JSON.stringify(entries.slice(-GIT_REFLOG_MAX)));
             if (R.config.currentBranch === oldName) { R.config.currentBranch = newName; saveGitConfig(R.dbName, R.config); }
             const pm = gitGetPendingMerge(R.dbName); if (pm && pm.targetBranch === oldName) { pm.targetBranch = newName; gitSavePendingMerge(R.dbName, pm); }
             const pr = gitGetPendingRebase(R.dbName); if (pr && pr.branch === oldName) { pr.branch = newName; gitSavePendingRebase(R.dbName, pr); }

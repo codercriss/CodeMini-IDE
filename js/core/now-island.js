@@ -954,7 +954,7 @@
     function unreadCount() { return items.filter(n => !n.read).length; }
 
     function commit() {
-        try { localStorage.setItem(NOTIF_KEY, JSON.stringify(items.slice(0, NOTIF_MAX))); } catch (e) { /* storage full or blocked: keep working in memory */ }
+        try { window.CodeMiniStorage.safeSet(NOTIF_KEY, JSON.stringify(items.slice(0, NOTIF_MAX))); } catch (e) { /* storage full or blocked: keep working in memory */ }
         render();
         listeners.forEach(fn => { try { fn(items.slice()); } catch (e) { /* a bad listener must not break the rest */ } });
     }

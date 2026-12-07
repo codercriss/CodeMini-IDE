@@ -269,7 +269,7 @@
         load: () => { try { return JSON.parse(localStorage.getItem(storageKey(pendingWin)) || 'null'); } catch (e) { return null; } },
         save: (o) => {
             const k = storageKey();
-            if (Object.keys(o).length) localStorage.setItem(k, JSON.stringify(o)); else localStorage.removeItem(k);
+            if (Object.keys(o).length) window.CodeMiniStorage.safeSet(k, JSON.stringify(o)); else localStorage.removeItem(k);
         }
     });
     CATALOG.forEach((c) => registry.register(Object.assign({}, c, RUN[c.id] ? { run: RUN[c.id] } : {}, TEST[c.id] ? { test: TEST[c.id] } : {})));

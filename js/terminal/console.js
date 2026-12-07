@@ -603,7 +603,8 @@
                 history: commandHistory,
                 isTrusted: isTrusted // Save state of the trust toggle
             };
-            localStorage.setItem(persistenceKey, JSON.stringify(state));
+            const capped = window.CodeMiniStorage.capState(state, { drop: ['outputHtml'], trim: { history: 200 } });   // output gives way first (see terminal-window.js)
+            window.CodeMiniStorage.safeSet(persistenceKey, capped.text);
         };
 
         function autoResizeTextarea() {

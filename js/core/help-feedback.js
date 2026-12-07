@@ -22,7 +22,7 @@
     }
 
     function _saveFeedbackDraft(value) {
-        try { localStorage.setItem(_feedbackDraftKey(), value); } catch (e) { /* storage unavailable - draft just won't persist */ }
+        try { window.CodeMiniStorage.safeSet(_feedbackDraftKey(), value); } catch (e) { /* storage unavailable - draft just won't persist */ }
     }
 
     function _loadFeedbackDraft() {

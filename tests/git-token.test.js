@@ -63,6 +63,7 @@ function page(env, opts) {
     module: { exports: {} }
   });
   ctxRef = ctx;
+  vm.runInContext(read('js/core/storage-registry.js'), ctx);   // git.js writes through it, as in the page (it loads first)
   vm.runInContext(read('js/core/shield.js'), ctx);
   env.ls.setItem('codemini_active_window', opts.win || 'win_default');
   vm.runInContext(SECTION + `\nglobalThis.__t = { gitGetToken, gitSaveToken, gitHydrateToken, gitTokenLocked, gitTokenLoading, gitNoTokenMessage, gitMoveVaultTokenToDevice, gitEncKey, gitTokenKey, gitProfileKey, gitTokenCache, gitTokenProblem, gitStoreDevice };`, ctx);

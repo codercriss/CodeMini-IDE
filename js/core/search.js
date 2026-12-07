@@ -524,7 +524,7 @@
             mobileSearch: msBar ? msBar.querySelector('.ms-search-input')?.value || '' : '',
             mobileReplace: msBar ? msBar.querySelector('.ms-replace-input')?.value || '' : ''
         };
-        localStorage.setItem(`codemini_search_store_${wid}`, JSON.stringify(localState));
+        window.CodeMiniStorage.safeSet(`codemini_search_store_${wid}`, JSON.stringify(localState));
     };
 
     const origRestoreUI = window.restoreCurrentUIState;

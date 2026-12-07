@@ -139,7 +139,7 @@
     const COLLAPSE_KEY = 'codemini_today_collapsed', FAV_KEY = 'codemini_quote_favorites';
     const store = {
         get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-        set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* not remembered */ } }
+        set(k, v) { try { window.CodeMiniStorage.safeSet(k, v); } catch (e) { /* not remembered */ } }
     };
     const loadFavs = () => { try { const a = JSON.parse(store.get(FAV_KEY) || '[]'); return Array.isArray(a) ? a.filter((q) => q && typeof q.t === 'string' && typeof q.a === 'string').slice(-MAX_FAVS) : []; } catch (e) { return []; } };
 
