@@ -83,7 +83,6 @@
 .window-bar,
 .status-bar,
 .bottom-panel,
-.profile-container,
 .settings-container,
 .lp-header,
 .lp-status,
@@ -96,7 +95,7 @@
 .profile-loading-overlay,
 .console-header-term,
 .network-header,
-.sidebar {
+.sidebar{
     -webkit-touch-callout: none;
     user-select: none;
 }
@@ -1600,120 +1599,35 @@ body {
 }
 
 /* --- Profile Workspace & Settings Layouts --- */
-.profile-container {
-    padding: 0;
-    background-color: var(--bg-white);
-    height: 100%;
-    overflow-y: auto;
-    color: var(--text-main);
-    display: flex;
-    flex-direction: column;
-}
 
-.profile-content-area {
-    padding: 30px;
-    flex: 1;
-}
 
-.profile-hero-section {
-    display: flex;
-    align-items: center;
-    gap: 25px;
-    margin-bottom: 35px;
-}
 
-.profile-avatar-large {
-    width: 75px;
-    height: 75px;
-    border-radius: 50%;
-    background: var(--bg-white);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 40px;
-    color: var(--text-muted);
-    font-weight: bold;
-    border: 1px solid var(--border-color);
-}
 
-.profile-title-block h2 {
-    margin: 0 0 8px 0;
-    font-size: 23px;
-    color: var(--text-main);
-}
 
-.profile-badge {
-    display: inline-block;
-    background: var(--bg-panel);
-    border: 1px solid var(--border-color);
-    padding: 4px 10px;
-    border-radius: 20px;
-    font-size: 12px;
-    color: var(--text-muted);
-}
 
-.profile-details-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 30px;
-}
 
-.profile-section-group {
-    background: var(--bg-white);
-}
 
-.profile-section-title {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 15px;
-    border-bottom: 1px solid var(--border-color);
-    padding-bottom: 5px;
-}
 
-.profile-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
 
-.profile-list-item {
-    display: flex;
-    justify-content: space-between;
-    font-size: 13px;
-    align-items: center;
-    padding: 4px 0;
-}
 
-.profile-list-item span {
-    color: var(--text-muted);
-}
 
-.profile-stat-select {
-    min-width: 0;
-    max-width: 60%;
-    padding: 4px 8px;
-    border: 1px solid var(--border-color);
-    border-radius: 4px;
-    background: var(--bg-white);
-    color: var(--text-main);
-    font-family: var(--font-main);
-    font-size: 13px;
-    cursor: pointer;
-    outline: none;
-    text-overflow: ellipsis;
-}
 
-.profile-stat-select:focus {
-    border-color: var(--accent-blue);
-}
 
-.profile-list-item strong {
-    color: var(--text-main);
-    font-weight: 500;
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 .settings-container.flex-col {
     display: flex;
@@ -2237,37 +2151,15 @@ body.hide-window-bar .window-bar {
 }
 
 /* --- Profile Additions --- */
-.profile-auth-buttons {
-    display: flex;
-    gap: 15px;
-}
 
-.profile-auth-buttons button {
-    flex: 1;
-    padding: 10px;
-    border-radius: 4px;
-    font-weight: 600;
-    cursor: pointer;
-    border: 1px solid var(--border-color);
-    background: var(--bg-white);
-    color: var(--text-main);
-    font-size: 13px;
-    transition: all 0.2s;
-}
 
-.profile-auth-buttons button:hover {
-    background: var(--bg-panel);
-}
 
-.profile-auth-buttons button.primary {
-    background: var(--accent-blue);
-    color: var(--text-on-accent, #fff);
-    border-color: var(--accent-blue);
-}
 
-.profile-auth-buttons button.primary:hover {
-    background: var(--accent-blue-dark);
-}
+
+
+
+
+
 
 /* --- Settings Additions --- */
 .settings-danger-btn {
@@ -3503,124 +3395,32 @@ body.preview-docked .lp-resizer {
    ========================================== */
 
 /* --- Profile Fixed Header --- */
-.profile-fixed-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 18px;
-  height: 44px;
-  background: var(--bg-white);
-  border-bottom: 1px solid var(--border-color);
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-main);
-  flex-shrink: 0;
-  position: sticky;
-  top: 0;
-  z-index: 20;
-}
-.profile-fixed-header i {
-  font-size: 18px;
-  color: var(--accent-blue);
-}
+
+
 
 /* --- Profile Scrollable Area --- */
-.profile-scroll-area {
-  flex: 1;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-}
+
 
 /* --- Profile Hero Wrapper (hero + auth buttons) --- */
-.profile-hero-wrapper {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 28px 30px 0 30px;
-  flex-wrap: nowrap;
-}
 
-.profile-hero-section {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  flex-shrink: 0;
-  margin-bottom: 0;
-}
+
+
 
 /* Auth buttons: right of hero on PC */
-.profile-auth-buttons {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  flex-shrink: 0;
-  min-width: 140px;
-}
-.profile-auth-buttons button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  width: 100%;
-  padding: 9px 14px;
-  border-radius: 4px;
-  font-weight: 600;
-  cursor: pointer;
-  border: 1px solid var(--border-color);
-  background: var(--bg-white);
-  color: var(--text-main);
-  font-size: 13px;
-  transition: all 0.2s;
-}
-.profile-auth-buttons button:hover {
-  background: var(--bg-panel);
-}
-.profile-auth-buttons button.primary {
-  background: var(--accent-blue);
-  color: var(--text-on-accent, #fff);
-  border-color: var(--accent-blue);
-}
-.profile-auth-buttons button.primary:hover {
-  background: var(--accent-blue-dark);
-}
+
+
+
+
+
 
 /* Profile content area (details grid) */
-.profile-content-area {
-  padding: 28px 30px 30px 30px;
-  flex: 1;
-}
+
 
 /* Remove old margin from hero section since it's in its own wrapper now */
-.profile-hero-section {
-  margin-bottom: 0;
-}
+
 
 /* Mobile: stack hero above auth buttons, full-width buttons */
-@media (max-width: 768px) {
-  .profile-hero-wrapper {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 20px 16px 0 16px;
-    gap: 18px;
-  }
-  .profile-auth-buttons {
-    flex-direction: row;
-    width: 100%;
-    min-width: 0;
-    padding-bottom: 4px;
-  }
-  .profile-auth-buttons button {
-    flex: 1;
-  }
-  .profile-content-area {
-    padding: 20px 16px;
-  }
-  .profile-container {
-    overflow-y: auto;
-  }
-}
+
 
 /* --- Settings Layout Resets (overrides old bottom-tabs-only layout) --- */
 /* The old .settings-tabs.settings-tabs-bottom is now unused; new layout is in JS */
@@ -5793,3 +5593,85 @@ html.is-pwa code, html.is-pwa samp {
 .st-error { flex-basis: 100%; font-size: 12px; color: var(--icon-red, #e5484d); }
 .st-error:empty { display: none; }
 .st-note { flex-basis: 100%; font-size: 12px; color: var(--text-muted); }
+
+/* ===================== Profile page (js/core/profile-page.js) =====================
+   Flat: hairline borders, no shadows, one accent. One column on a phone; cards flow to 2 and 3 across as the width allows; the activity dots fit the width. */
+.pf { height: 100%; display: flex; flex-direction: column; background: var(--bg-white); color: var(--text-main); --pf-dot: 12px; --pf-gap: 4px; }
+.pf-topbar { flex: none; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 20px; border-bottom: 1px solid var(--border-color); font-size: 14px; font-weight: 600; }
+.pf-topbar i { font-size: 18px; color: var(--text-muted); }
+.pf-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.pf-wrap { max-width: 1040px; margin: 0 auto; padding: 24px 20px 48px; display: flex; flex-direction: column; gap: 20px; }
+
+.pf-head { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding-bottom: 20px; border-bottom: 1px solid var(--border-color); }
+.pf-avatar { flex: none; width: 76px; height: 76px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent-blue); color: #fff; font-size: 28px; font-weight: 600; letter-spacing: 0.02em; user-select: none; }
+.pf-id { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.pf-name { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.pf-handle-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; color: var(--text-muted); }
+.pf-handle { overflow-wrap: anywhere; }
+.pf-link { background: none; border: none; padding: 2px 0; font: inherit; font-size: 13px; color: var(--accent-blue); cursor: pointer; }
+.pf-link:hover { text-decoration: underline; }
+.pf-editor { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; }
+.pf-editor[hidden], .pf-link[hidden] { display: none; }
+.pf-input { flex: 1 1 180px; min-width: 0; max-width: 300px; height: 34px; padding: 0 10px; font: inherit; font-size: 14px; color: var(--text-main); background: var(--bg-white); border: 1px solid var(--border-color); border-radius: 6px; }
+.pf-input:focus { outline: 2px solid var(--accent-blue); outline-offset: -1px; }
+.pf-input[aria-invalid="true"] { border-color: var(--icon-red, #d32f2f); }
+.pf-btn { height: 34px; padding: 0 14px; font: inherit; font-size: 13px; color: var(--text-main); background: var(--bg-white); border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; }
+.pf-btn:hover:not(:disabled) { background: var(--hover-blue); }
+.pf-btn.primary { color: #fff; background: var(--accent-blue); border-color: var(--accent-blue); }
+.pf-btn.primary:hover:not(:disabled) { background: var(--accent-blue); filter: brightness(1.08); }
+.pf-btn:disabled { opacity: 0.45; cursor: default; }
+.pf-error { flex-basis: 100%; font-size: 12px; color: var(--icon-red, #d32f2f); }
+.pf-error:empty { display: none; }
+.pf-badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; font-size: 12px; color: var(--text-muted); border: 1px solid var(--border-color); border-radius: 999px; }
+.pf-note { margin: 0; font-size: 12px; line-height: 1.45; color: var(--text-muted); }
+.pf-auth { flex: none; }
+.pf-google { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 40px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-main); background: var(--bg-white); border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; }
+.pf-google:hover { background: var(--hover-blue); }
+
+.pf-card { padding: 16px; border: 1px solid var(--border-color); border-radius: 8px; min-width: 0; }
+.pf-card h3 { margin: 0 0 12px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.pf-activity-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+.pf-activity-head h3 { margin-bottom: 0; }
+.pf-chips { display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 13px; color: var(--text-muted); }
+.pf-graph { margin-top: 14px; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; row-gap: 6px; align-items: start; --pf-weeks: 53; }
+.pf-months { display: grid; grid-template-columns: repeat(var(--pf-weeks), var(--pf-dot)); column-gap: var(--pf-gap); height: 14px; font-size: 11px; line-height: 14px; color: var(--text-muted); white-space: nowrap; overflow: visible; }
+.pf-days { display: grid; grid-template-rows: repeat(7, var(--pf-dot)); row-gap: var(--pf-gap); font-size: 10px; line-height: var(--pf-dot); color: var(--text-muted); text-align: right; }
+.pf-gridwrap { min-width: 0; }
+.pf-grid { display: grid; grid-template-rows: repeat(7, var(--pf-dot)); grid-auto-flow: column; grid-auto-columns: var(--pf-dot); gap: var(--pf-gap); }
+.pf-dot { display: inline-block; width: var(--pf-dot); height: var(--pf-dot); border-radius: 50%; background: var(--border-color); box-sizing: border-box; }
+.pf-grid .pf-dot { display: block; }
+.pf-dot.l1 { background: var(--accent-new); opacity: 0.35; }
+.pf-dot.l2 { background: var(--accent-new); opacity: 0.58; }
+.pf-dot.l3 { background: var(--accent-new); opacity: 0.8; }
+.pf-dot.l4 { background: var(--accent-new); opacity: 1; }
+.pf-dot.today { outline: 2px solid var(--text-main); outline-offset: 1px; }
+.pf-dot.future { visibility: hidden; }
+.pf-grid .pf-dot[data-tip]:hover { outline: 2px solid var(--text-muted); outline-offset: 1px; }
+.pf-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin-top: 10px; }
+.pf-info { min-height: 18px; font-size: 12px; color: var(--text-muted); }
+.pf-legend { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-muted); }
+.pf-legend .pf-dot { width: 11px; height: 11px; }
+.pf-activity .pf-note { margin-top: 8px; }
+
+.pf-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+.pf-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border-color); font-size: 14px; }
+.pf-row:last-child { border-bottom: none; }
+.pf-row > span { flex: none; color: var(--text-muted); }
+.pf-row > strong { min-width: 0; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
+.pf-select { min-width: 0; max-width: 60%; height: 30px; padding: 0 8px; font: inherit; font-size: 13px; color: var(--text-main); background: var(--bg-white); border: 1px solid var(--border-color); border-radius: 6px; }
+
+@media (max-width: 640px) {
+  .pf { --pf-dot: 11px; --pf-gap: 3px; }
+  .pf-topbar { padding: 0 14px; }
+  .pf-wrap { padding: 16px 14px 40px; gap: 16px; }
+  .pf-head { gap: 14px; }
+  .pf-avatar { width: 60px; height: 60px; font-size: 22px; }
+  .pf-name { font-size: 20px; }
+  .pf-auth { width: 100%; }
+  .pf-google { width: 100%; }
+  .pf-card { padding: 14px; }
+  .pf-cols { grid-template-columns: 1fr; }
+  .pf-input { max-width: none; }
+}
+/* flat under the premium packs too: they round every button; the dots and the avatar are meant to be round, the cards are not pills */
+[data-theme-pack^="codemini-premium"] .pf-card { border-radius: 8px; }

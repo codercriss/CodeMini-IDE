@@ -138,5 +138,7 @@
         try { if (typeof loadFilesFromDB === 'function') loadFilesFromDB(); } catch (e) { /* not drawn */ }
         return { ok: true };
     }
-    W.CodeMiniWork = Object.freeze(Object.assign({}, api, { items, measureAll, exportZip, deleteWorkspace }));
+    // The records of one database (read-only), without the given record types: for the Profile activity's one-time seeding.
+    async function readRecords(name, skipTypes) { const skip = new Set(skipTypes || []); return (await readAll(name)).filter((r) => r && !skip.has(r.type)); }
+    W.CodeMiniWork = Object.freeze(Object.assign({}, api, { items, measureAll, exportZip, deleteWorkspace, readRecords }));
 })(typeof window !== 'undefined' ? window : globalThis);

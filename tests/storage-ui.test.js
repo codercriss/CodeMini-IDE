@@ -33,6 +33,13 @@ t('Protection: protected, not protected (with the action only when it can be ask
   assert.strictEqual(row(U.buildModel(base({ persisted: false, canProtect: false })), 'protection').action, null, 'no button that cannot work');
   assert.strictEqual(row(U.buildModel(base({ persisted: null })), 'protection').status, null);
 });
+t('Database versions: all current, or the newer ones listed as read-only with both versions', () => {
+  const ok = row(U.buildModel(base()), 'dbversions'); assert.deepStrictEqual(ok.status, { word: 'All current', tone: 'ok' });
+  const m = U.buildModel(base({ dbVersions: { newer: [{ name: 'CodeMiniDB', found: 9, understood: 4 }, { name: 'CodeMiniTrash', found: 2, understood: 1 }] } }));
+  const r = row(m, 'dbversions'); assert.deepStrictEqual(r.status, { word: '2 read-only', tone: 'warn' });
+  assert.ok(/CodeMiniDB \(version 9; this CodeMini understands 4\)/.test(r.text) && /CodeMiniTrash/.test(r.text) && /read-only/.test(r.text) && /Update CodeMini/.test(r.text), r.text);
+  assert.strictEqual(r.action, undefined, 'nothing to press: updating the app is the fix');
+});
 t('the small storage rows: its size, items over 256 KB, and keys nobody claims', () => {
   const L = { total: 5000, overKey: [], overBudget: false, unknown: [] };
   let m = U.buildModel(base({ local: L })); assert.deepStrictEqual(row(m, 'kv-total').status, { word: '4.9 KB', tone: 'ok' }); assert.strictEqual(row(m, 'kv-over'), null); assert.strictEqual(row(m, 'kv-unknown'), null);
@@ -57,6 +64,13 @@ t('every row that deletes something asks first, and says what it deletes', () =>
   m.sections.forEach((s) => s.rows.forEach((r) => { if (r.action && r.action.danger) assert.ok((r.action.confirm && r.action.confirm.length > 10) || r.action.dialog, r.id + ' arms a confirm or opens the existing confirm window'); }));
   ['empty-trash', 'clear-history', 'clear-libraries'].forEach((id) => assert.ok(m.sections.some((s) => s.rows.some((r) => r.action && r.action.id === id)), id));
   assert.strictEqual(row(m, 'closed').action.danger, false, 'closing the recent-tabs list is not a danger');
+});
+t('Git history: a clean-up button that asks first, says what it removes, and shows when it last ran', () => {
+  const r = row(U.buildModel(base()), 'git-gc');
+  assert.deepStrictEqual([r.action.id, r.action.danger], ['clean-git', true]); assert.ok(/older than 14 days/.test(r.text) && /older than 14 days/.test(r.action.confirm) && /cannot be recovered/.test(r.action.confirm), r.action.confirm);
+  assert.ok(!/Last cleaned/.test(r.text));
+  const l = row(U.buildModel(base({ gitGc: { last: 1, ago: '2 days ago', removed: 3 } })), 'git-gc');
+  assert.ok(/Last cleaned 2 days ago: removed 3 objects\./.test(l.text), l.text);
 });
 t('Local History states the rule from the settings, and Recently closed says how many', () => {
   assert.ok(/Keeps 30 versions per file for 7 days/.test(row(U.buildModel(base({ history: { versions: 30, days: 7 } })), 'history').text));

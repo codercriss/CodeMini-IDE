@@ -38,7 +38,12 @@
             text: persisted === true ? 'Your browser will keep CodeMini\'s data unless you clear it.' : persisted === false ? 'Your browser may delete CodeMini\'s data when the device runs low on space. Safari can also delete it after about seven days without use. Exporting important work is the safest backup.' : 'This browser does not say whether storage is protected.',
             status: persisted === true ? { word: 'Protected', tone: 'ok' } : persisted === false ? { word: 'Not protected', tone: 'warn' } : null,
             action: persisted === false && i.canProtect ? { id: 'protect', label: 'Protect storage' } : null
-        }] });
+        }, (() => {
+            const nv = (i.dbVersions && i.dbVersions.newer) || [];
+            return nv.length
+                ? { id: 'dbversions', title: 'Database versions', text: nv.map((x) => x.name + ' (version ' + x.found + '; this CodeMini understands ' + x.understood + ')').join(', ') + '. Saved by a newer CodeMini, so ' + (nv.length === 1 ? 'it is' : 'they are') + ' open read-only: you can look, but changes are not saved. Update CodeMini to edit.', status: { word: nv.length + ' read-only', tone: 'warn' } }
+                : { id: 'dbversions', title: 'Database versions', text: 'Every database CodeMini keeps is at a version this app understands.', status: { word: 'All current', tone: 'ok' } };
+        })()] });
 
         if (i.work && Array.isArray(i.work.items)) {
             const Wk = i.work, K = root.CodeMiniWork || (typeof require === 'function' ? (() => { try { return require('./work-storage.js'); } catch (e) { return null; } })() : null);
@@ -76,6 +81,7 @@
         sections.push({ id: 'recovery', title: 'History and recovery', rows: [
             { id: 'trash', title: 'Trash Bin', text: T.count ? plural(T.count, 'item') + ', about ' + fmtBytes(T.bytes) + '. Keeps at most 100 items and 100 MB, and removes items older than ' + plural(i.trashDays || 30, 'day') + '.' : 'Empty. Deleted files and folders wait here until they are restored or removed.', action: T.count ? { id: 'empty-trash', label: 'Empty Trash', confirm: 'Delete ' + plural(T.count, 'item') + ' for good?', danger: true } : null },
             { id: 'history', title: 'Local History', text: 'Keeps ' + plural(H.versions || 50, 'version') + ' per file for ' + plural(H.days || 14, 'day') + ' (change this in Settings > Application).', action: { id: 'clear-history', label: 'Clear history', confirm: 'Delete every kept version of every file?', danger: true } },
+            { id: 'git-gc', title: 'Git history', text: 'Commits that no branch, tag or reflog entry reaches any more (after a hard reset, an amend or a deleted branch) stay stored with their file content. This removes the ones older than 14 days.' + (i.gitGc && i.gitGc.last ? ' Last cleaned ' + (i.gitGc.ago || 'before') + (i.gitGc.removed != null ? ': removed ' + plural(i.gitGc.removed, 'object') + '.' : '.') : ''), action: { id: 'clean-git', label: 'Clean up Git history', confirm: 'Remove unreachable Git commits older than 14 days? They cannot be recovered afterwards.', danger: true } },
             { id: 'closed', title: 'Recently closed', text: i.closed ? plural(i.closed, 'tab') + ' you can reopen.' : 'No recently closed tabs.', action: i.closed ? { id: 'clear-closed', label: 'Clear', confirm: 'Forget the closed tabs?', danger: false } : null }
         ] });
 
@@ -122,6 +128,7 @@
             });
         } catch (e) { return 'unknown'; }
     }
+    let lastGc = {};                // what the last Git cleanup from this page removed
     let workMeasured = {};          // sizes found by the last Measure, kept while the page redraws; a delete or a new measure updates it
     const rowMsg = {};              // what an action said (an error or a note), shown once in its row after the redraw
     async function gather() {
@@ -142,6 +149,8 @@
             trash: { count: bin.length, bytes: trashBytes }, trashDays: Number(st.trashRetentionDays) || 30,
             closed: (W.recentlyClosed || []).length, history: { days: Number(st.historyMaxDays) || 14, versions: Number(st.historyMaxEntries) || 50 },
             work: W.CodeMiniWork ? { items: W.CodeMiniWork.items(), measured: workMeasured, now: Date.now() } : null,
+            gitGc: (() => { const g = W.CodeMiniGitGc; const last = g ? g.lastRun() : 0; return last ? { last, ago: (W.CodeMiniWork ? W.CodeMiniWork.ago(last, Date.now()) : 'before'), removed: lastGc.removed != null ? lastGc.removed : null } : null; })(),
+            dbVersions: { newer: W.CodeMiniDbVersions ? W.CodeMiniDbVersions.newer() : [] },
             libraries: libs, deviceKey: await deviceKeyState(), vault: !!localStorage.getItem('codemini_vault_' + winId()), trustRecords,
             keyLimit: S && S.LOCAL_KEY_MAX, siteLimit: S && S.LOCAL_SITE_MAX
         };
@@ -156,6 +165,7 @@
         'clear-libraries': async () => { const ks = (await caches.keys()).filter((k) => k.indexOf('codemini-dynamic-') === 0); await Promise.all(ks.map((k) => caches.delete(k))); if (W.CodeMiniOffline && W.CodeMiniOffline.refresh) { try { await W.CodeMiniOffline.refresh(); } catch (e) { /* the cache is cleared either way */ } } },
         'reset-profile': async () => { const b = document.getElementById('btnFactoryReset'); if (b) b.click(); },
         'erase-all': async () => { if (!(W.CodeMiniErase && W.CodeMiniErase.run)) return { error: 'This page cannot erase right now.' }; const r = await W.CodeMiniErase.run(); return r.errors && r.errors.length ? { error: 'Some things could not be removed (' + r.errors.slice(0, 3).join('; ') + '). Nothing was reloaded. Close other CodeMini tabs and try again.' } : { done: true }; },
+        'clean-git': async () => { const r = await W.CodeMiniGitGc.run({ force: true }); lastGc = { removed: r.removed }; if (r.errors.length) return { error: 'Some databases could not be cleaned: ' + r.errors.slice(0, 2).join('; ') }; if (r.refused.length) return { note: 'Left alone: no branch or reflog was found in ' + r.refused.join(', ') + ', so nothing was removed there. ' + (r.removed ? 'Removed ' + plural(r.removed, 'object') + ' elsewhere.' : '') }; return { note: r.removed ? 'Removed ' + plural(r.removed, 'unreachable object') + ' (about ' + fmtBytes(r.bytes) + ') from ' + plural(r.databases, 'database') + '.' : 'Nothing to remove: every object is reachable or newer than 14 days.' }; },
         'measure-work': async () => { workMeasured = await W.CodeMiniWork.measureAll(); },
         'export-work': async (id) => { const r = await W.CodeMiniWork.exportZip(id); if (r.error) return { error: r.error }; return { note: 'Exported ' + plural(r.files, 'file') + (r.lockedSkipped ? '; ' + plural(r.lockedSkipped, 'locked file') + ' left out' : '') + '.' }; },
         'delete-work': async (id) => { const r = await W.CodeMiniWork.deleteWorkspace(id); if (r.error) return { error: r.error }; delete workMeasured[id]; return { note: 'Deleted.' }; },

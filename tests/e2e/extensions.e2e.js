@@ -40,6 +40,21 @@ const savedExt = (page) => page.evaluate(async () => { await CodeMiniExtensions.
 const lsExtKeys = (page) => page.evaluate(() => Object.keys(localStorage).filter((k) => /extensions$/.test(k)));
 const lsBiggest = (page) => page.evaluate(() => Math.max(0, ...Object.keys(localStorage).map((k) => (localStorage.getItem(k) || '').length)));
 
+// The Layout menu (the three-lines button top right) has Toggle Extensions; it was an item with no id and no handler.
+async function layoutMenuCheck(page, label, touch) {
+  const act = (sel) => touch ? page.tap(sel) : page.click(sel);
+  await page.evaluate(() => window.CodeMiniExtensionsUI.close()); await sleep(200);
+  const openMenu = () => page.evaluate(() => document.getElementById('layoutMenuBtn').click());   // an icon-font glyph: zero size in the test browser, so a scripted click opens the menu
+  await openMenu(); await sleep(250);
+  ok(await page.evaluate(() => document.getElementById('layoutDropdown').classList.contains('show')), label + ': the Layout menu opens');
+  ok(await page.evaluate(() => !!document.getElementById('layoutToggleExtensions') && /Toggle Extensions/.test(document.getElementById('layoutToggleExtensions').textContent)), label + ': it has a Toggle Extensions item with an id');
+  await act('#layoutToggleExtensions'); await sleep(500);
+  ok(await sidebarOpen(page), label + ': Toggle Extensions opens the Extensions sidebar');
+  ok(await page.evaluate(() => !document.getElementById('layoutDropdown').classList.contains('show')), label + ': and closes the menu');
+  await openMenu(); await sleep(250); await act('#layoutToggleExtensions'); await sleep(500);
+  ok(!(await sidebarOpen(page)), label + ': choosing it again closes the sidebar (a toggle, like Toggle Explorer)');
+}
+
 // B1: the plug item can live in the activity overflow menu, and #mainMenuBtnItem (which contains that menu) stops click propagation, so a
 // document-level bubble handler never saw it. Move it there the way the app does and use it with a real click (desktop) or tap (phone).
 async function overflowCheck(page, label, touch) {
@@ -216,6 +231,7 @@ async function overflowCheck(page, label, touch) {
   ok(!(await shown(page, row('theme-midnight'))) && await rootVar(page, '--bg-white') === '' && await setting(page, 'extTheme') === '', 'uninstalling the active theme takes its colours off, with no trace');
   ok(Object.keys(await savedExt(page)).length === 0 && (await lsExtKeys(page)).length === 0, 'and the saved list is empty (no record left, nothing in localStorage)');
   await overflowCheck(page, 'desktop', false);
+  await layoutMenuCheck(page, 'desktop', false);
   ok(errors.length === 0, 'no page errors', errors);
   await ctx.close();
 
@@ -500,6 +516,7 @@ async function overflowCheck(page, label, touch) {
   await page.evaluate(() => document.querySelector('.ext-row[data-comp="pyodide"] .ext-row-main').click()); await sleep(200);
   ok(await fits('.ext-body'), 'an expanded row fits');
   await overflowCheck(page, 'phone', true);
+  await layoutMenuCheck(page, 'phone', true);
   ok(errors.length === 0, 'no page errors', errors);
   await ctx.close();
 

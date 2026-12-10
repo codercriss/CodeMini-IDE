@@ -335,14 +335,14 @@
     let dbp = null;
     const openDb = () => {
         if (dbp) return dbp;
-        dbp = new Promise((res, rej) => {
+        dbp = (W.CodeMiniDbVersions ? W.CodeMiniDbVersions.whenReady() : Promise.resolve()).then(() => new Promise((res, rej) => {     // after the database version check
             if (!W.indexedDB) return rej(new Error('IndexedDB is not available.'));
             const r = W.indexedDB.open(IDB.name, IDB.version);
             r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(IDB.store)) r.result.createObjectStore(IDB.store); };
             r.onsuccess = () => { r.result.onversionchange = () => { try { r.result.close(); } catch (e) { /* closed */ } dbp = null; }; res(r.result); };
             r.onerror = () => rej(r.error || new Error('IndexedDB would not open.'));
             r.onblocked = () => rej(new Error('IndexedDB is blocked.'));
-        });
+        }));
         dbp.catch(() => { dbp = null; });
         return dbp;
     };
@@ -372,7 +372,10 @@
     let queue = Promise.resolve();
     async function saveList(k, snapshot) {
         if (W.__cmResetting) return;                                                 // a reset is wiping storage: write nothing back
-        try { if (snapshot.length) await idbPut(k, snapshot); else await idbDel(k); return; } catch (e) { /* fall through to localStorage */ }
+        try { if (snapshot.length) await idbPut(k, snapshot); else await idbDel(k); return; } catch (e) {
+            if (W.CodeMiniDbVersions && W.CodeMiniDbVersions.isReadOnly(IDB.name)) return;      // from a newer CodeMini: read-only, and NOT a reason to start keeping the list in localStorage
+            /* fall through to localStorage */
+        }
         try {
             const text = JSON.stringify(snapshot);
             if (!snapshot.length) localStorage.removeItem(k); else if (text.length <= LOCAL_CAP) localStorage.setItem(k, text);   // over the cap: this page only

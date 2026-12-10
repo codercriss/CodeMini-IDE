@@ -22,11 +22,11 @@
     const A = (o) => Object.freeze(Object.assign({ version: 1, survivesReset: false, inExport: false, clear: null, limit: {} }, o, { limit: Object.freeze(Object.assign({}, o.limit)), clear: o.clear ? Object.freeze(Object.assign({}, o.clear)) : null }));
     const AREAS = Object.freeze([
         // ---- IndexedDB
-        A({ id: 'filesystem', medium: 'idb', name: ['CodeMiniDB', 'CodeMiniDB_*'], scope: 'database', holds: 'Files and folders with content, and Git objects (stores filesystem and gitobjects)', sensitivity: 'content', inExport: true, limit: {}, note: 'Git objects have no cleanup yet.' }),
-        A({ id: 'history', medium: 'idb', name: 'CodeMiniHistory', scope: 'database', holds: 'Local History snapshots and hot exit backups', sensitivity: 'content', limit: { maxItems: 50, maxAgeDays: 14, maxChars: 64000000 }, clear: { label: 'Clear history', safe: true } }),
-        A({ id: 'device-key', medium: 'idb', name: 'codemini_shield', scope: 'global', holds: 'The non-extractable device key', sensitivity: 'secret', survivesReset: true }),
-        A({ id: 'trash', medium: 'idb', name: 'CodeMiniTrash/items', owner: 'trash-store.js', scope: 'database', holds: 'The Trash Bin: one record per deleted file or folder, with its parentId so a folder restores whole', sensitivity: 'content', limit: { maxItems: 100, maxBytes: 100 * 1024 * 1024, maxAgeDays: 30 }, clear: { label: 'Empty Trash', safe: false } }),
-        A({ id: 'extensions', medium: 'idb', name: 'CodeMiniExtensions/installed', owner: 'extensions.js', scope: 'profile', holds: 'Installed themes and snippet packs, one list per window or profile', sensitivity: 'content', limit: { maxItems: 100, maxBytes: 3 * 1024 * 1024 }, clear: { label: 'Uninstall', safe: false } }),
+        A({ id: 'filesystem', medium: 'idb', version: 4, name: ['CodeMiniDB', 'CodeMiniDB_*'], scope: 'database', holds: 'Files and folders with content, and Git objects (stores filesystem and gitobjects)', sensitivity: 'content', inExport: true, limit: {}, note: 'Git objects have no cleanup yet.' }),
+        A({ id: 'history', medium: 'idb', version: 1, name: 'CodeMiniHistory', scope: 'database', holds: 'Local History snapshots and hot exit backups', sensitivity: 'content', limit: { maxItems: 50, maxAgeDays: 14, maxChars: 64000000 }, clear: { label: 'Clear history', safe: true } }),
+        A({ id: 'device-key', medium: 'idb', version: 1, name: 'codemini_shield', scope: 'global', holds: 'The non-extractable device key', sensitivity: 'secret', survivesReset: true }),
+        A({ id: 'trash', medium: 'idb', version: 1, name: 'CodeMiniTrash/items', owner: 'trash-store.js', scope: 'database', holds: 'The Trash Bin: one record per deleted file or folder, with its parentId so a folder restores whole', sensitivity: 'content', limit: { maxItems: 100, maxBytes: 100 * 1024 * 1024, maxAgeDays: 30 }, clear: { label: 'Empty Trash', safe: false } }),
+        A({ id: 'extensions', medium: 'idb', version: 1, name: 'CodeMiniExtensions/installed', owner: 'extensions.js', scope: 'profile', holds: 'Installed themes and snippet packs, one list per window or profile', sensitivity: 'content', limit: { maxItems: 100, maxBytes: 3 * 1024 * 1024 }, clear: { label: 'Uninstall', safe: false } }),
         // ---- Cache Storage
         A({ id: 'app-shell', medium: 'cache', name: 'codemini-static-*', owner: 'sw.js', scope: 'global', holds: 'The app shell', sensitivity: 'derived' }),
         A({ id: 'libraries', medium: 'cache', name: 'codemini-dynamic-*', owner: 'offline.js', scope: 'global', holds: 'Libraries and engines cached on first use', sensitivity: 'derived', clear: { label: 'Clear library cache', safe: true } }),
@@ -34,12 +34,14 @@
         // (never by whether the id appears somewhere in the key); * is any other variable part. First match wins: secrets come first.
         A({ id: 'github-token', medium: 'local', name: ['codemini_git_gh_token', 'codemini_git_gh_token_{win}', 'codemini_git_gh_tokenenc_{win}'], scope: 'window', holds: 'The GitHub token (sealed with the device key)', sensitivity: 'secret', limit: { maxChars: 4096 } }),
         A({ id: 'vault', medium: 'local', name: ['codemini_vault_{win}', 'codemini_vaultcfg_{win}', 'codemini_vaultguard_{win}'], scope: 'window', holds: 'The encrypted My Keys vault, its options and its guard record', sensitivity: 'secret' }),
-        A({ id: 'git-profile', medium: 'local', name: ['codemini_git_gh_profile', 'codemini_git_gh_profile_{win}'], scope: 'window', holds: 'The GitHub profile (name and avatar)', sensitivity: 'personal' }),
+        A({ id: 'git-profile', medium: 'local', name: ['codemini_git_gh_profile', 'codemini_git_gh_profile_{win}', 'codemini_git_gc_last_{win}'], scope: 'window', holds: 'The GitHub profile (name and avatar), and when Git cleanup last ran', sensitivity: 'personal' }),
         // ---- localStorage: registry and settings
         A({ id: 'windows', medium: 'local', name: ['codemini_windows', 'codemini_active_window', 'codemini_profile_states', 'codemini_syncProfileSettings', 'codemini_theme_cache', 'codemini_runner', 'codemini_runner_url'], scope: 'global', holds: 'The window and profile registry and global switches', sensitivity: 'setting', limit: { maxChars: 32768 } }),
         A({ id: 'settings', medium: 'local', name: '<settings>', scope: 'window', holds: 'Settings per window and profile (codemini_<name> or codemini_<window>_<name>)', sensitivity: 'setting', limit: { maxChars: 8192 }, note: 'Recognised by the names getDefaultSettings() reports.' }),
         A({ id: 'layout', medium: 'local', name: ['codemini_ui_state_{win}', 'codemini_activity_state_{win}', 'codemini_nowisland_state_{win}', 'codemini_preview_state_{win}', 'codemini_sidebar_width_{win}', 'codemini_bottom_panel_height_{win}', 'codemini_split_ratio_{win}', 'codemini_timeline_height_{win}', 'codemini_timeline_open', 'codemini_diff_view', 'codemini_tasksPinned', 'codemini_pv_prefs', 'codemini_explorerDefaultView', 'codemini_preview_reload_mode'], scope: 'window', holds: 'Layout and interface state', sensitivity: 'setting', limit: { maxChars: 16384 } }),
         A({ id: 'ext-ui', medium: 'local', name: ['codemini_quote_favorites', 'codemini_today_collapsed', 'codemini_offline_collapsed', 'codemini_keepOffline', 'codemini_{win}_keepOffline', 'codemini_extTheme', 'codemini_{win}_extTheme', 'codemini_{win}_explorerDefaultView'], owner: 'today.js, offline.js, extensions.js', scope: 'window', holds: 'Favourite quotes, collapsed sections of the Now Island, the components kept offline, the installed theme in use', sensitivity: 'setting', limit: { maxChars: 16384 } }),
+        A({ id: 'activity', medium: 'local', name: 'codemini_activitylog_{win}', owner: 'activity.js', scope: 'window', holds: 'How many saves, creations, commits and runs there were each day (the Profile page\'s activity dots)', sensitivity: 'personal', limit: { maxChars: 40000 } }),
+        A({ id: 'username', medium: 'local', name: 'codemini_username_{win}', owner: 'username.js', scope: 'window', holds: 'The username shown on the Profile page', sensitivity: 'personal', limit: { maxChars: 64 } }),
         A({ id: 'session', medium: 'local', name: 'codemini_session_{win}', scope: 'window', holds: 'Open tabs (names, ids and types, no content)', sensitivity: 'personal' }),
         A({ id: 'console-state', medium: 'local', name: 'codemini_console_{win}_*', scope: 'window', holds: 'The console\'s saved output per language', sensitivity: 'content' }),
         A({ id: 'terminal-state', medium: 'local', name: 'codemini-term-{win}-state-*', scope: 'window', holds: 'A terminal\'s saved state', sensitivity: 'content' }),
@@ -160,6 +162,16 @@
         if (!areas.some((a) => a.id === 'filesystem' && a.inExport)) out.push('the filesystem area must be exportable');
         return out;
     }
+
+    // The version of the IndexedDB database `name` that this app understands (from the registry), or null when it is not one of CodeMini's.
+    function idbVersionFor(name) {
+        name = String(name);
+        for (const a of AREAS) {
+            if (a.medium !== 'idb') continue;
+            for (const nm of namesOf(a)) if (globToRe(nm.split('/')[0]).test(name)) return a.version;
+        }
+        return null;
+    }
     const find = (id) => AREAS.find((a) => a.id === id) || null;
 
     // What a Storage-like object holds, against the rules: every key's size (characters), keys over the single-key limit, the whole against the site
@@ -241,7 +253,7 @@
         try { W.CodeMiniNotifications.add({ id: 'storage-write-failed', kind: 'storage', source: 'Storage', title: 'CodeMini could not save', text: msg }); } catch (e) { /* no notifications yet */ }
     }
 
-    const api = Object.freeze({ exportBoundary, exportBoundaryViolations, EXPORT_NEVER, safeSetStrict, capState, ownedByWindow, ownedByDb, planClear, clearScope, REGISTRY_KEYS, LOCAL_KEY_MAX, LOCAL_SITE_MAX, MEDIA, SCOPES, SENSITIVITY, AREAS, find, classifyLocal, localReport, safeSet, isQuota });
+    const api = Object.freeze({ idbVersionFor, exportBoundary, exportBoundaryViolations, EXPORT_NEVER, safeSetStrict, capState, ownedByWindow, ownedByDb, planClear, clearScope, REGISTRY_KEYS, LOCAL_KEY_MAX, LOCAL_SITE_MAX, MEDIA, SCOPES, SENSITIVITY, AREAS, find, classifyLocal, localReport, safeSet, isQuota });
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (W) {
         W.CodeMiniStorage = Object.freeze(Object.assign({}, api, {

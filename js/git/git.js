@@ -1542,6 +1542,7 @@ async function gitDoCommit() {
     saveGitRepo(dbName, repo);
     saveStagedPaths(dbName, []);
     gitLog('commit', `Committed ${changes.length} file(s) to "${config.currentBranch}": ${message}`, 'success', { branch: config.currentBranch, files: changes.length, sha: gitShortSha(sha) }, dbName);
+    if (window.CodeMiniActivity) window.CodeMiniActivity.record('commit');   // Profile activity
     window.renderGitPanel();
     if (window.showSuccessToast) window.showSuccessToast('Committed');
 }

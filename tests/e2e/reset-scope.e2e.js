@@ -7,7 +7,7 @@ const { openApp, sleep } = require('./lib/app-page');
 let pass = 0, fail = 0;
 const ok = (c, n, x) => { c ? (pass++, console.log('  PASS', n)) : (fail++, console.log('  FAIL', n, x !== undefined ? '-> ' + JSON.stringify(x) : '')); };
 const W = (id) => ['codemini_' + id + '_fontSize', 'codemini_ui_state_' + id, 'codemini_session_' + id, 'codemini_recently_closed_' + id, 'codemini_search_store_' + id, 'codemini_vault_' + id, 'codemini_git_gh_tokenenc_' + id, 'codemini_git_gh_profile_' + id,
-  'codemini_console_' + id + '_python', 'codemini-term-' + id + '-state-0', 'codemini_trust_records_' + id, 'codemini_member_since_' + id, 'codemini_timeline_height_' + id];
+  'codemini_console_' + id + '_python', 'codemini-term-' + id + '-state-0', 'codemini_trust_records_' + id, 'codemini_member_since_' + id, 'codemini_timeline_height_' + id, 'codemini_activitylog_' + id, 'codemini_username_' + id, 'codemini_git_gc_last_' + id];
 const D = (db) => ['codemini_git_branches_' + db, 'codemini_git_reflog_main_' + db, 'codemini_recycle_bin_' + db, 'codemini_quickopen_recent_' + db];
 const P1 = [...W('win_1'), ...D('CodeMiniDB_p1'), ...D('CodeMiniDB_WS_5_win_1')];
 const P10 = [...W('win_10'), ...D('CodeMiniDB_p10'), ...D('CodeMiniDB_WS_6_win_10')];

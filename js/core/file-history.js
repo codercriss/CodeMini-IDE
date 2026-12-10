@@ -233,7 +233,7 @@
     let dbPromise = null;
     function openDb() {
         if (dbPromise) return dbPromise;
-        dbPromise = new Promise((resolve, reject) => {
+        dbPromise = (window.CodeMiniDbVersions ? window.CodeMiniDbVersions.whenReady() : Promise.resolve()).then(() => new Promise((resolve, reject) => {     // after the database version check (js/core/db-versions.js)
             let rq;
             try { rq = indexedDB.open(DB_NAME, 1); } catch (e) { reject(e); return; }
             rq.onupgradeneeded = () => {
@@ -251,7 +251,7 @@
             };
             rq.onerror = () => { dbPromise = null; reject(rq.error); };
             rq.onblocked = () => { /* another tab holds an older version; wait */ };
-        });
+        }));
         return dbPromise;
     }
     // Runs fn(transactionStores) and resolves with its value once the transaction has committed.

@@ -132,13 +132,13 @@
     let dbp = null;
     const open = () => {
         if (dbp) return dbp;
-        dbp = new Promise((res, rej) => {
+        dbp = (W.CodeMiniDbVersions ? W.CodeMiniDbVersions.whenReady() : Promise.resolve()).then(() => new Promise((res, rej) => {     // after the database version check
             const r = indexedDB.open(DB.name, DB.version);
             r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains(DB.store)) d.createObjectStore(DB.store, { keyPath: 'k' }).createIndex('db', 'db'); };
             r.onsuccess = () => { r.result.onversionchange = () => { try { r.result.close(); } catch (e) { /* closed */ } dbp = null; }; res(r.result); };
             r.onerror = () => rej(r.error || new Error('IndexedDB would not open.'));
             r.onblocked = () => rej(new Error('IndexedDB is blocked.'));
-        });
+        }));
         dbp.catch(() => { dbp = null; });
         return dbp;
     };

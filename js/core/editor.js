@@ -1161,6 +1161,7 @@ window.autoSaveFile = function(fileId, newContent, tabEl, encoding, explicitDbNa
     // end before that async gap. Everyone else gets the tab's own database
     // (see resolveSaveDbName above).
     const targetDbName = window.resolveSaveDbName(tabEl, explicitDbName);
+    if (window.CodeMiniActivity) window.CodeMiniActivity.record('edit', { key: fileId });   // Profile activity: a save, at most once per file per ten minutes
 
     window.openExistingCodeMiniDb(targetDbName, (isolatedDb) => {
 
@@ -2195,6 +2196,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (playBtn.classList.contains('disabled')) return;
             const activePane = document.querySelector('.editor-group.active-group .content-pane.active') || document.querySelector('.content-pane.active');
             if (!activePane) return;
+            if (window.CodeMiniActivity) window.CodeMiniActivity.record('run');   // Profile activity
             
             const tabEl = document.querySelector(`.tab[data-target="${activePane.id}"]`);
             if (!tabEl) return;

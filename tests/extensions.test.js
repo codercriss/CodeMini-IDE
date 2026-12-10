@@ -217,6 +217,13 @@ await t('the store can load from a promise: empty and read-only while it loads, 
   bad.add(rec('k'), true); await new Promise((r) => setTimeout(r, 5));   // the rejected save is caught: no unhandled rejection
   assert.deepStrictEqual(bad.list().map((r) => r.id), ['k'], 'it still works for this page');
 });
+await t('the Layout menu\'s Toggle Extensions item has an id and a handler that clicks the plug icon, and no element in index.html has an empty id', () => {
+  const html = read('index.html');
+  assert.ok(/<div class="dropdown-item" id="layoutToggleExtensions"><i class="ri-plug-line"><\/i> Toggle Extensions<\/div>/.test(html), 'the item has an id');
+  assert.ok(!/\sid=""/.test(html), 'no element has an empty id (an unwired item looks exactly like this)');
+  const sc = read('js/core/script.js');
+  assert.ok(/getElementById\('layoutToggleExtensions'\)\?\.addEventListener\('click'[^\n]*getElementById\('extensionIconItem'\)[^\n]*layoutDropdown'\)\.classList\.remove\('show'\)/.test(sc), 'its handler clicks the plug icon item and closes the menu, like Toggle Explorer does');
+});
 await t('the browser half keeps installed items in IndexedDB, imports the old localStorage key once, and falls back to localStorage only up to 256 KB', () => {
   const ex = read('js/core/extensions.js');
   assert.ok(/CodeMiniExtensions/.test(ex) && /createObjectStore\(IDB\.store\)/.test(ex), 'its own database and store');

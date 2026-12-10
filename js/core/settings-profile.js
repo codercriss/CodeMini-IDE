@@ -827,89 +827,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================
   // PROFILE HTML GENERATOR
   // ==========================================
-  const getProfileHTML = () => {
-    const memberSinceTs = window.getMemberSince(typeof cellActiveWindow !== 'undefined' ? cellActiveWindow : null);
-    const memberSinceDate = window.formatMemberSince(memberSinceTs);
-    const memberSinceTitle = window.formatMemberSince(memberSinceTs, true);
-
-    const isProfile = typeof cellActiveWindow !== 'undefined' && cellActiveWindow.profile;
-    const profileName = typeof cellActiveWindow !== 'undefined' ? cellActiveWindow.name : 'User_Local';
-    const badgeText = isProfile ? 'Isolated Profile' : 'Native Window';
-    const badgeIcon = isProfile ? 'ri-shield-user-line' : 'ri-map-pin-2-line';
-
-    const genId = typeof cellActiveWindow !== 'undefined' ? cellActiveWindow.id.split('_')[1] || '000' : '000';
-    const displayUser = isProfile ? `profile_user_${genId}` : 'user_local';
-    const displayEmail = isProfile ? `${displayUser}@codemini.local` : 'user@codemini.local';
-
-    const currentSyncTime = new Date().toLocaleString('en-US', {
-      hour12: true, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'
-    });
-
-    return `
-    <div class="profile-container">
-      <div class="profile-fixed-header">
-        <i class="ri-user-4-line"></i>
-        <span>Profile</span>
-      </div>
-
-      <div class="profile-scroll-area">
-
-        <div class="profile-hero-wrapper">
-          <div class="profile-hero-section">
-            <div class="profile-avatar-large"><i class="ri-user-line"></i></div>
-            <div class="profile-title-block">
-              <h2 class="profile-name">${profileName}</h2>
-              <span class="profile-badge"><i class="${badgeIcon}"></i> ${badgeText}</span>
-            </div>
-          </div>
-          <div class="profile-auth-buttons">
-            <button class="primary" onclick="window.showCustomModal({title: 'Sign Up', text: 'Cloud synchronization and cloud accounts are coming in a future update.', submitText: 'Got it'}, () => { if(typeof closeGenModal === 'function') closeGenModal(); })"><i class="ri-user-add-line"></i> Sign up</button>
-            <button onclick="window.showCustomModal({title: 'Log In', text: 'Log in and remote workspace access features are currently under active development.', submitText: 'Got it'}, () => { if(typeof closeGenModal === 'function') closeGenModal(); })"><i class="ri-login-box-line"></i> Log in</button>
-          </div>
-        </div>
-
-        <div class="profile-content-area">
-          <div class="profile-details-grid">
-            <div class="profile-section-group">
-              <h3 class="profile-section-title">Identity & Status</h3>
-              <div class="profile-list">
-                <div class="profile-list-item"><span>Active Profile:</span> <strong>${profileName}</strong></div>
-                <div class="profile-list-item"><span>DB Target:</span> <strong>${typeof cellActiveWindow !== 'undefined' ? cellActiveWindow.db : 'Unknown'}</strong></div>
-                <div class="profile-list-item"><span>Username:</span> <strong>${displayUser}</strong></div>
-                <div class="profile-list-item"><span>E-Mail:</span> <strong>${displayEmail}</strong></div>
-                <div class="profile-list-item"><span>Member Since:</span> <strong title="${memberSinceTitle}">${memberSinceDate}</strong></div>
-                <div class="profile-list-item"><span>Last Sync:</span> <strong>${currentSyncTime} (Local)</strong></div>
-              </div>
-            </div>
-            <div class="profile-section-group">
-              <h3 class="profile-section-title">Workspace Statistics</h3>
-              <div class="profile-list">
-                <div class="profile-list-item"><span>Workspace:</span> <select id="statScope" class="profile-stat-select" aria-label="Choose a workspace to see its statistics"></select></div>
-                <div class="profile-list-item"><span>Total Files:</span> <strong id="statFiles">0</strong></div>
-                <div class="profile-list-item"><span>Total Folders:</span> <strong id="statFolders">0</strong></div>
-                <div class="profile-list-item" id="statWorkspacesRow"><span>Total Workspaces:</span> <strong id="statWorkspaces">0</strong></div>
-                <div class="profile-list-item"><span>Storage Used:</span> <strong id="statStorage">0 KB</strong></div>
-                <div class="profile-list-item"><span>Workspace Health:</span> <strong id="statHealth">Good</strong></div>
-                <div class="profile-list-item"><span>Max Terminals:</span> <strong id="statTerms">2</strong></div>
-              </div>
-            </div>
-            <div class="profile-section-group">
-              <h3 class="profile-section-title">System Information</h3>
-              <div class="profile-list">
-                <div class="profile-list-item"><span>App Version:</span> <strong>CodeMini v${(window.APP_INFO && window.APP_INFO.version) || '1.0.0'}</strong></div>
-                <div class="profile-list-item"><span>Environment:</span> <strong>Browser / IndexedDB</strong></div>
-                <div class="profile-list-item"><span>Primary Language:</span> <strong>JavaScript / Python</strong></div>
-                <div class="profile-list-item"><span>Plugins:</span> <strong>Monaco, Pyodide, Markdown...</strong></div>
-                <div class="profile-list-item"><span>Platform Arch:</span> <strong>${navigator.platform}</strong></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </div>
-    `;
-  };
+  // The Profile page's markup and behaviour live in js/core/profile-page.js; the statistics below fill the ids it provides (statScope, statFiles ...).
+  const getProfileHTML = () => window.CodeMiniProfilePage.html();
+  const mountProfile = (pane) => { if (window.CodeMiniProfilePage) window.CodeMiniProfilePage.mount(pane); };
 
   // ==========================================
   // PROFILE STATS ENGINE
@@ -1721,7 +1641,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (existingTab) {
         if (window.switchTab) window.switchTab(existingTab.dataset.target);
         const pane = document.getElementById(existingTab.dataset.target);
-        if (pane) pane.innerHTML = getProfileHTML();
+        if (pane) { pane.innerHTML = getProfileHTML(); mountProfile(pane); }
         window.updateProfileStats();
         return;
       }
@@ -1729,6 +1649,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (window.createNewTab) {
         window.createNewTab('Profile', 'ri-user-4-line', false, getProfileHTML(), 'profile');
         setTimeout(() => {
+          const t = document.querySelector('.tab[data-type="profile"]');
+          mountProfile(t ? document.getElementById(t.dataset.target) : null);
           window.updateProfileStats();
         }, 100);
       }

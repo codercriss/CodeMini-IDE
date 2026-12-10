@@ -573,6 +573,9 @@ window.ensureCodeMiniSchema = ensureCodeMiniSchema;
 
 let expectedDbName = null;
 function initDatabase(dbName, onSuccessCallback) {
+    // the first thing to open a database waits for the version check (js/core/db-versions.js), so a database from a newer CodeMini is opened read-only
+    // before anything tries to upgrade it; once it has run this is a no-op
+    if (window.CodeMiniDbVersions && !window.CodeMiniDbVersions.isReady()) { window.CodeMiniDbVersions.whenReady().then(() => initDatabase(dbName, onSuccessCallback)); return; }
     expectedDbName = dbName;
     if (db) {
         // Moving to a different database (into or out of a workspace): the file tabs open from the one being left
@@ -2222,6 +2225,7 @@ function handleModalSubmit() {
                 fileName = window.getUniqueFileName(allFiles, finalParentId, fileName, 'file');
                 const newRec = { id: Date.now().toString() + Math.random().toString(36).substring(2), parentId: finalParentId, name: fileName, type: 'file', isLocked: false, password: null, content: "", timestamp: Date.now() };
                 store.put(newRec);
+                if (window.CodeMiniActivity) window.CodeMiniActivity.record('create');   // Profile activity
                 allFiles.push(newRec);
             });
         };
@@ -2286,6 +2290,7 @@ function handleModalSubmit() {
             catch (e) { modalError.textContent = "Could not lock this item."; modalError.style.display = 'block'; return; }
         }
         saveFileToDB(fileObj); closeModal();
+        if (window.CodeMiniActivity) window.CodeMiniActivity.record('create');   // Profile activity
     });
 }
 
