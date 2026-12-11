@@ -46,6 +46,33 @@ t('a saved name that no longer passes the rules is ignored, so a damaged value c
   assert.strictEqual(U.cleanStored('ada'), 'ada'); assert.strictEqual(U.cleanStored('  ada '), 'ada');
   assert.strictEqual(U.cleanStored('<script>'), null); assert.strictEqual(U.cleanStored(''), null); assert.strictEqual(U.cleanStored(null), null); assert.strictEqual(U.cleanStored(42), null);
 });
+t('the e-mail goes with the name: the old default address until a name is chosen, then name@codemini.local', () => {
+  const nat = { id: 'win_default', profile: false }, prof = { id: 'win_77', profile: true };
+  assert.strictEqual(U.emailFor('user_local', nat), 'user@codemini.local', 'unchanged default for the native window');
+  assert.strictEqual(U.emailFor('profile_user_77', prof), 'profile_user_77@codemini.local', 'unchanged default for a profile window');
+  assert.strictEqual(U.emailFor('ada_dev', nat), 'ada_dev@codemini.local'); assert.strictEqual(U.emailFor('Work.Me', prof), 'Work.Me@codemini.local');
+  assert.strictEqual(U.emailFor('', nat), 'user@codemini.local', 'nothing valid falls back to the default');
+});
+t('custom() is the chosen name or nothing, so things that have their own default can tell "chosen" from "default"', () => {
+  assert.strictEqual(U.customFrom('ada_dev', { id: 'win_default', profile: false }), 'ada_dev');
+  assert.strictEqual(U.customFrom('user_local', { id: 'win_default', profile: false }), null, 'the default name is not a choice');
+  assert.strictEqual(U.customFrom(null, { id: 'win_1', profile: true }), null); assert.strictEqual(U.customFrom('<b>', { id: 'win_1', profile: true }), null);
+  assert.strictEqual(U.customFrom('profile_user_1', { id: 'win_1', profile: true }), null);
+});
+t('a change is announced to the rest of the app, and the initials come from the name', () => {
+  const src = read('js/core/username.js');
+  assert.ok(/CustomEvent\('codemini:username-changed'/.test(src), 'it announces a saved name');
+  const P = require('../js/core/profile-page.js');
+  assert.strictEqual(P.initials('ada_dev'), 'AD'); assert.strictEqual(P.initials('user_local'), 'UL'); assert.strictEqual(P.initials('ada'), 'A'); assert.strictEqual(P.initials('Work.Me'), 'WM'); assert.strictEqual(P.initials(''), '?');
+});
+t('who else follows the name: Source Control (name, e-mail, commits) and the terminal prompt, through this module', () => {
+  const g = read('js/git/git.js'); const gp = g.slice(g.indexOf('function gitGetLocalProfile('), g.indexOf('function gitGithubNoreplyEmail('));
+  assert.ok(/window\.CodeMiniUsername/.test(gp) && /U \? U\.get\(w\)/.test(gp) && /U\.emailFor\(username, w\)/.test(gp), 'Source Control asks the username module');
+  assert.ok(/codemini:username-changed/.test(g), 'and redraws when the name changes');
+  const tw = read('js/terminal/terminal-window.js');
+  assert.ok(/get userName\(\)[^}]*CodeMiniUsername\.custom\(\)[^}]*'user'/.test(tw), 'the terminal prompt and whoami use a chosen name, and keep "user" otherwise');
+  assert.ok(/codemini:username-changed/.test(tw) && /term-user/.test(tw));
+});
 t('wiring: the key has a registry owner, the script is loaded and tested, and it writes through the safe writer', () => {
   assert.strictEqual(R.classifyLocal('codemini_username_win_1').id, 'username'); assert.ok(R.ownedByWindow('codemini_username_win_1', 'win_1') && !R.ownedByWindow('codemini_username_win_10', 'win_1'));
   assert.ok(!R.find('username').inExport);

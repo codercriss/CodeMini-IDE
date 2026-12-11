@@ -30,7 +30,7 @@
   <div class="pf-scroll">
     <div class="pf-wrap">
       <header class="pf-head">
-        <div class="pf-avatar" aria-hidden="true">${esc(initials(win.name))}</div>
+        <div class="pf-avatar" id="pfAvatar" aria-hidden="true">${esc(initials(user))}</div>
         <div class="pf-id">
           <h2 class="pf-name profile-name">${esc(win.name)}</h2>
           <div class="pf-handle-row">
@@ -56,11 +56,12 @@
           <h3 id="pfActTitle">Activity</h3>
           <div class="pf-chips" id="pfChips"></div>
         </div>
-        <div class="pf-graph" id="pfGraph" role="figure" aria-label="Your activity, one dot per day">
-          <div class="pf-corner"></div>
-          <div class="pf-months" id="pfMonths"></div>
+        <div class="pf-graph" id="pfGraph">
           <div class="pf-days" id="pfDays" aria-hidden="true"><span style="grid-row:1">Mon</span><span style="grid-row:3">Wed</span><span style="grid-row:5">Fri</span></div>
-          <div class="pf-gridwrap"><div class="pf-grid" id="pfGrid"></div></div>
+          <div class="pf-scroller" id="pfScroller" tabindex="0" role="group" aria-label="Your activity, one dot per day. Scroll sideways for earlier weeks.">
+            <div class="pf-months" id="pfMonths" aria-hidden="true"></div>
+            <div class="pf-grid" id="pfGrid"></div>
+          </div>
         </div>
         <div class="pf-foot">
           <div class="pf-info" id="pfDotInfo" aria-live="polite"></div>
@@ -113,7 +114,7 @@
         const check = () => { const r = U.validate(input.value, U.others()); err.textContent = r.ok || !input.value.trim() && !input.dataset.touched ? '' : r.error; input.setAttribute('aria-invalid', r.ok ? 'false' : 'true'); save.disabled = !r.ok || input.value.trim() === U.get(); return r; };
         const open = () => { editor.hidden = false; editBtn.hidden = true; input.value = U.get(); input.dataset.touched = ''; err.textContent = ''; input.setAttribute('aria-invalid', 'false'); save.disabled = true; input.focus(); input.select(); };
         const close = () => { editor.hidden = true; editBtn.hidden = false; editBtn.focus(); };
-        const commit = () => { const r = U.set(input.value); if (!r.ok) { err.textContent = r.error; input.setAttribute('aria-invalid', 'true'); return; } view.textContent = r.value; close(); };
+        const commit = () => { const r = U.set(input.value); if (!r.ok) { err.textContent = r.error; input.setAttribute('aria-invalid', 'true'); return; } view.textContent = r.value; const av = $(pane, 'pfAvatar'); if (av) av.textContent = initials(r.value); close(); };
         editBtn.addEventListener('click', open);
         input.addEventListener('input', () => { input.dataset.touched = '1'; check(); });
         input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (!save.disabled) commit(); else check(); } else if (e.key === 'Escape') { e.preventDefault(); close(); } });
@@ -128,16 +129,13 @@
     }
     function mountActivity(pane) {
         const A = W.CodeMiniActivity; if (!A) return;
-        const grid = $(pane, 'pfGrid'), months = $(pane, 'pfMonths'), chips = $(pane, 'pfChips'), info = $(pane, 'pfDotInfo'), note = $(pane, 'pfActNote'), wrap = pane.querySelector('.pf-gridwrap'), days = $(pane, 'pfDays'), graph = $(pane, 'pfGraph');
-        const num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
-        let drawn = -1;
-        function draw(force) {
-            const cs = getComputedStyle(graph), dot = num(cs.getPropertyValue('--pf-dot'), 12), gap = num(cs.getPropertyValue('--pf-gap'), 4);
-            const avail = graph.clientWidth - days.offsetWidth - 8;
-            const weeks = A.weeksFor(avail, dot, gap);
-            if (force !== true && weeks === drawn && grid.childElementCount) return; drawn = weeks;      // a resize that changes nothing is skipped; new data is not
-            const g = A.grid({ weeks });
-            graph.style.setProperty('--pf-weeks', weeks);
+        const WEEKS = 53;
+        const grid = $(pane, 'pfGrid'), months = $(pane, 'pfMonths'), chips = $(pane, 'pfChips'), info = $(pane, 'pfDotInfo'), note = $(pane, 'pfActNote'), scroller = $(pane, 'pfScroller'), graph = $(pane, 'pfGraph');
+        // Always the whole year. When the screen is narrower than that the strip scrolls sideways inside its own box (the page itself never does) and starts
+        // at the latest weeks, so today is in view and earlier weeks are a swipe or an arrow key away.
+        function draw() {
+            const g = A.grid({ weeks: WEEKS });
+            graph.style.setProperty('--pf-weeks', WEEKS);
             grid.textContent = ''; months.textContent = '';
             g.columns.forEach((col) => col.forEach((c) => {
                 const d = document.createElement('div'); d.className = 'pf-dot l' + c.level + (c.today ? ' today' : '') + (c.future ? ' future' : '');
@@ -148,14 +146,19 @@
             g.months.forEach((m) => { const s = document.createElement('span'); s.textContent = m.label; s.style.gridColumnStart = String(m.col + 1); months.appendChild(s); });
             const st = A.streaksNow();
             chips.textContent = '';
-            [[g.total + ' contribution' + (g.total === 1 ? '' : 's') + ' in ' + weeks + ' weeks', ''], [g.activeDays + ' active day' + (g.activeDays === 1 ? '' : 's'), ''], ['Streak ' + st.current + ' · best ' + st.longest, '']].forEach(([t]) => { const s = document.createElement('span'); s.textContent = t; chips.appendChild(s); });
+            [g.total + ' contribution' + (g.total === 1 ? '' : 's') + ' in the last year', g.activeDays + ' active day' + (g.activeDays === 1 ? '' : 's'), 'Streak ' + st.current + ' \u00b7 best ' + st.longest].forEach((t) => { const s = document.createElement('span'); s.textContent = t; chips.appendChild(s); });
             const s = A.state(); note.textContent = s.seeded ? 'Counting started when this page first opened; earlier days come from your files\' last-changed dates. Saves count once per file every ten minutes.' : 'Saves, new files, commits and runs. Saves count once per file every ten minutes.';
+            scroller.scrollLeft = scroller.scrollWidth;              // show the latest weeks
         }
         const show = (e) => { const d = e.target.closest && e.target.closest('.pf-dot[data-tip]'); if (d) info.textContent = d.dataset.tip; };
         grid.addEventListener('pointerover', show); grid.addEventListener('click', show);
         grid.addEventListener('pointerleave', () => { info.textContent = ''; });
-        A.seedIfNew().then((seeded) => draw(seeded === true), () => draw(true)); draw(true);      // seeding adds days: draw again with them
-        if (typeof ResizeObserver !== 'undefined') { let raf = 0; const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); }); ro.observe(graph); pane.__pfObserver = ro; } else W.addEventListener('resize', draw);
+        A.seedIfNew().then((seeded) => { if (seeded === true) draw(); }, () => {}); draw();
+        // the first layout can happen after this runs (the pane may not be visible yet): keep the latest weeks in view until the person scrolls
+        let touched = false; scroller.addEventListener('scroll', () => { if (scroller.__auto) { scroller.__auto = false; return; } touched = true; }, { passive: true });
+        const settle = () => { if (!touched && scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1) { scroller.__auto = true; scroller.scrollLeft = scroller.scrollWidth; } };
+        [60, 300, 900].forEach((ms) => setTimeout(settle, ms));
+        if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(settle); ro.observe(scroller); pane.__pfObserver = ro; }
     }
     function mount(pane) {
         if (!pane) return; const page = pane.matches && pane.matches('[data-pf]') ? pane : pane.querySelector('[data-pf]'); if (!page) return;

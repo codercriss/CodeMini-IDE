@@ -56,6 +56,7 @@
         A({ id: 'trash-legacy', medium: 'local', name: 'codemini_recycle_bin_{db}', owner: 'trash-store.js', scope: 'database', holds: 'The old Trash Bin (full file records). Imported into IndexedDB once, then removed; it exists only if that import failed or was never reached.', sensitivity: 'content', limit: { maxItems: 20 }, trim: 'halve', order: 5 }),
         // ---- other media
         A({ id: 'preview-storage', medium: 'runner', name: '__cmd:*', scope: 'profile', holds: 'The previewed pages\' own storage', sensitivity: 'content', clear: { label: 'Clear preview storage', safe: true } }),
+        A({ id: 'preview-origin-map', medium: 'session', name: '__cm_storage_origins__', owner: 'preview.js', scope: 'window', holds: 'Which script of a previewed page wrote which storage key (the Storage inspector\'s "who wrote this"); gone when the tab closes', sensitivity: 'derived' }),
         A({ id: 'service-worker', medium: 'sw', name: '/', scope: 'global', holds: 'The service worker registration', sensitivity: 'derived' })
     ]);
 
@@ -172,6 +173,10 @@
         }
         return null;
     }
+
+    // The registry area for a Cache Storage cache name, or for a sessionStorage key, or null when it is not one of CodeMini's.
+    const areaByMedium = (medium, name) => { for (const a of AREAS) { if (a.medium !== medium) continue; if (namesOf(a).some((nm) => globToRe(nm).test(String(name)))) return a; } return null; };
+    const cacheFor = (name) => areaByMedium('cache', name), sessionFor = (key) => areaByMedium('session', key);
     const find = (id) => AREAS.find((a) => a.id === id) || null;
 
     // What a Storage-like object holds, against the rules: every key's size (characters), keys over the single-key limit, the whole against the site
@@ -253,7 +258,7 @@
         try { W.CodeMiniNotifications.add({ id: 'storage-write-failed', kind: 'storage', source: 'Storage', title: 'CodeMini could not save', text: msg }); } catch (e) { /* no notifications yet */ }
     }
 
-    const api = Object.freeze({ idbVersionFor, exportBoundary, exportBoundaryViolations, EXPORT_NEVER, safeSetStrict, capState, ownedByWindow, ownedByDb, planClear, clearScope, REGISTRY_KEYS, LOCAL_KEY_MAX, LOCAL_SITE_MAX, MEDIA, SCOPES, SENSITIVITY, AREAS, find, classifyLocal, localReport, safeSet, isQuota });
+    const api = Object.freeze({ cacheFor, sessionFor, idbVersionFor, exportBoundary, exportBoundaryViolations, EXPORT_NEVER, safeSetStrict, capState, ownedByWindow, ownedByDb, planClear, clearScope, REGISTRY_KEYS, LOCAL_KEY_MAX, LOCAL_SITE_MAX, MEDIA, SCOPES, SENSITIVITY, AREAS, find, classifyLocal, localReport, safeSet, isQuota });
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (W) {
         W.CodeMiniStorage = Object.freeze(Object.assign({}, api, {

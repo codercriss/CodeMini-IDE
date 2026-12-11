@@ -73,7 +73,6 @@
         const parts = (cell.kinds || []).map((n, i) => (n ? n + ' ' + KIND_WORDS[KINDS[i]][n === 1 ? 0 : 1] : '')).filter(Boolean);
         return cell.count + ' contribution' + (cell.count === 1 ? '' : 's') + ' on ' + date + (parts.length ? ': ' + parts.join(', ') : '');
     }
-    const weeksFor = (width, dot, gap) => (width > 0 ? Math.max(12, Math.min(53, Math.floor((width + gap) / (dot + gap)))) : 53);
     function seedFromRecords(records, now) {
         const s = emptyState(); s.seeded = true;
         (records || []).forEach((r) => { if (r && r.type === 'file' && Number(r.timestamp) > 0) addEvent(s, 'edit', Number(r.timestamp)); });
@@ -90,7 +89,7 @@
         return s;
     }
 
-    const api = { KINDS, dayKey, emptyState, total, addEvent, prune, levelFor, buildGrid, streaks, describeCell, weeksFor, seedFromRecords, normalize };
+    const api = { KINDS, dayKey, emptyState, total, addEvent, prune, levelFor, buildGrid, streaks, describeCell, seedFromRecords, normalize };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (!W) return;
 

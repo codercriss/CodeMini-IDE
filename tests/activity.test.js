@@ -65,9 +65,6 @@ t('a dot says what happened that day, in words', () => {
   assert.strictEqual(A.describeCell({ date: '2026-11-26', count: 0, future: true }, { locale: 'en-US' }), '');
   assert.strictEqual(A.describeCell({ date: '2026-11-24', count: 1, kinds: [0, 1, 0, 0] }, { locale: 'en-US' }), '1 contribution on Tue, Nov 24, 2026: 1 creation');
 });
-t('how many weeks fit: as many as the width allows, between 12 and 53', () => {
-  assert.strictEqual(A.weeksFor(300, 12, 4), 19); assert.strictEqual(A.weeksFor(900, 12, 4), 53); assert.strictEqual(A.weeksFor(100, 12, 4), 12); assert.strictEqual(A.weeksFor(0, 12, 4), 53, 'unknown width: the full year');
-});
 t('seeding from files: each file counts once on the day it was last changed, marked as seeded, and the dates are not made up', () => {
   const s = A.seedFromRecords([{ type: 'file', timestamp: at(2026, 11, 20) }, { type: 'file', timestamp: at(2026, 11, 20) }, { type: 'folder', timestamp: at(2026, 11, 21) }, { type: 'workspace', timestamp: at(2026, 11, 22) }, { type: 'file' }, { type: 'file', timestamp: 'x' }, null], NOW);
   assert.deepStrictEqual(s.days, { '2026-11-20': [2, 0, 0, 0] }); assert.strictEqual(s.seeded, true);

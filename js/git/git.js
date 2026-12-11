@@ -2916,16 +2916,20 @@ function gitGetLocalProfile() {
         : { id: 'win_default', name: '- Native Window -', db: (typeof db !== 'undefined' && db && db.name) || 'CodeMiniDB', profile: false };
     const isProfile = !!w.profile;
     const genId = String(w.id || '').split('_')[1] || '000';
-    const username = isProfile ? `profile_user_${genId}` : 'user_local';
+    // the name the person set on the Profile page (js/core/username.js); without that module, the old generated names
+    const U = (typeof window !== 'undefined' && window.CodeMiniUsername) || null;
+    const username = U ? U.get(w) : (isProfile ? `profile_user_${genId}` : 'user_local');
     // Same source as the Profile screen (this used to read the raw stored value, which is now a timestamp)
     let memberSince = '';
     try { if (typeof window.getMemberSince === 'function') memberSince = window.formatMemberSince(window.getMemberSince(w)); } catch (e) {}
     return {
         windowId: w.id, displayName: w.name || username, isProfile, username,
-        email: isProfile ? `${username}@codemini.local` : 'user@codemini.local',
+        email: U ? U.emailFor(username, w) : (isProfile ? `${username}@codemini.local` : 'user@codemini.local'),
         database: w.db || '', memberSince
     };
 }
+// A name saved on the Profile page changes who the next commits are attributed to and what the Local Profile card shows: redraw if the panel is open.
+if (typeof window !== 'undefined') window.addEventListener('codemini:username-changed', () => { try { if (typeof window.renderGitPanel === 'function') window.renderGitPanel(); } catch (e) { /* the panel is not drawn */ } });
 function gitGithubNoreplyEmail(gh) { return `${gh.id}+${gh.login}@users.noreply.github.com`; }
 // Who commits are attributed to: 'profile' (default, follows the app profile),
 // 'github' (the connected account), or 'custom' (typed in Config).

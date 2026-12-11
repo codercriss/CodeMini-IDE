@@ -33,7 +33,17 @@
         return out;
     }
 
-    const api = { MIN, MAX, defaultFor, validate, cleanStored, usedByOthers };
+    // The address that goes with a name: the old default addresses are kept until a name is chosen, so nothing changes for anyone who never edits it.
+    function emailFor(username, win) {
+        const v = cleanStored(username);
+        if (!v) return win && win.profile ? defaultFor(win) + '@codemini.local' : 'user@codemini.local';
+        if (v === defaultFor(win)) return win && win.profile ? v + '@codemini.local' : 'user@codemini.local';
+        return v + '@codemini.local';
+    }
+    // A name the person chose, or null when the window just has its default (so a place with its own default, like the terminal's "user", can keep it).
+    function customFrom(raw, win) { const v = cleanStored(raw); return v && v !== defaultFor(win) ? v : null; }
+
+    const api = { MIN, MAX, defaultFor, validate, cleanStored, usedByOthers, emailFor, customFrom };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (!W) return;
 
@@ -48,7 +58,8 @@
         const r = validate(input, usedByOthers(windows(), win.id, stored)); if (!r.ok) return r;
         const w = W.CodeMiniStorage ? W.CodeMiniStorage.safeSet(key(win.id), r.value) : { ok: false };
         if (!w.ok) return { ok: false, error: 'The browser had no room to save that name. Nothing was changed.' };
+        try { W.dispatchEvent(new CustomEvent('codemini:username-changed', { detail: { windowId: win.id, username: r.value } })); } catch (e) { /* nobody is listening */ }
         return r;
     }
-    W.CodeMiniUsername = Object.freeze(Object.assign({}, api, { get, set, others: () => usedByOthers(windows(), current().id, stored) }));
+    W.CodeMiniUsername = Object.freeze(Object.assign({}, api, { get, set, custom: (win) => { win = win || current(); return customFrom(stored(win.id), win); }, others: () => usedByOthers(windows(), current().id, stored) }));
 })(typeof window !== 'undefined' ? window : globalThis);

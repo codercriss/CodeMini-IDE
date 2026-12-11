@@ -42,7 +42,8 @@
                 },
                 envVars: {},
                 folderStack: [{ id: 'root', name: 'CodeMini' }],
-                userName: "user",
+                // the prompt and whoami use the name chosen on the Profile page; a window that never chose one keeps "user"
+                get userName() { return (window.CodeMiniUsername && window.CodeMiniUsername.custom()) || 'user'; },
                 interrupted: false
             };
 
@@ -65,7 +66,7 @@
                         <div class="term-output" style="display: flex; flex-direction: column; margin-bottom: 5px; word-wrap: break-word; flex: 1;">
                         </div>
                         <div class="term-input-row" style="display: flex; align-items: flex-start; gap: 8px; margin-top: auto; flex-shrink: 0;">
-                            <span style="white-space: nowrap;"><span style="color: var(--term-prompt-user);">${termState.userName}@codemini</span>:<span style="color: var(--term-prompt-path); font-weight: bold;" class="term-cwd">~</span>$</span>
+                            <span style="white-space: nowrap;"><span class="term-user" style="color: var(--term-prompt-user);">${termState.userName}@codemini</span>:<span style="color: var(--term-prompt-path); font-weight: bold;" class="term-cwd">~</span>$</span>
                             <input type="text" class="term-input" style="flex: 1; background: transparent; border: none; color: var(--term-cmd-text); outline: none; font-family: inherit; font-size: 13px; min-width: 0;" autocomplete="off" spellcheck="false" autofocus>
                         </div>
                     </div>
@@ -798,3 +799,5 @@
         });
     }
 })();
+// A name saved on the Profile page updates every open terminal prompt (one listener for all terminals).
+if (typeof window !== 'undefined' && !window.__termUserListener) { window.__termUserListener = true; window.addEventListener('codemini:username-changed', () => { const n = ((window.CodeMiniUsername && window.CodeMiniUsername.custom()) || 'user') + '@codemini'; document.querySelectorAll('.term-user').forEach((e) => { e.textContent = n; }); }); }
