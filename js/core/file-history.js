@@ -162,7 +162,9 @@
             async putBackup(entry) { backups.set(entry.key, copy(entry)); },
             async deleteBackup(key) { backups.delete(key); },
             async backupsByDb(name) { return Array.from(backups.values()).filter((b) => b.dbName === name).map(copy); },
-            async clearBackups() { backups.clear(); }
+            async clearBackups() { backups.clear(); },
+            async allBackups() { return Array.from(backups.values()).map(copy); },
+            async deleteBackups(keys) { let n = 0; (keys || []).forEach((k) => { if (backups.delete(k)) n++; }); return n; }
         };
     }
 
@@ -222,7 +224,16 @@
         };
     }
 
-    const api = { LIMITS, clampHeight, fnv1a, fileKey, lineDelta, formatSize, relativeTime, canKeep, shouldMerge, planPrune, planSweep, planRecovery, memoryStore, createHistory };
+    // What the Storage page shows about hot exit backups: no text, only which file, how big, when. o.dbNames limits it to a window's databases; o.pageId marks
+    // the ones this page is writing right now (the tab is still open and will write it again with the next edit).
+    function summarizeBackups(entries, o) {
+        o = o || {}; const only = o.dbNames ? new Set(o.dbNames) : null;
+        return (entries || []).filter((b) => b && (!only || only.has(b.dbName)))
+            .map((b) => ({ key: b.key, dbName: b.dbName, name: b.name || '', chars: typeof b.content === 'string' ? b.content.length : 0, time: Number(b.time) || 0, mine: !!o.pageId && b.pageId === o.pageId }))
+            .sort((a, b) => b.time - a.time);
+    }
+
+    const api = { summarizeBackups, LIMITS, clampHeight, fnv1a, fileKey, lineDelta, formatSize, relativeTime, canKeep, shouldMerge, planPrune, planSweep, planRecovery, memoryStore, createHistory };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (typeof document === 'undefined') return; // Node: logic only
 
@@ -293,7 +304,9 @@
             putBackup: (entry) => run(['backups'], 'readwrite', (s) => { s.backups.put(entry); }),
             deleteBackup: (key) => run(['backups'], 'readwrite', (s) => { s.backups.delete(key); }),
             backupsByDb: (name) => run(['backups'], 'readonly', (s) => asP(s.backups.index('byDb').getAll(name))),
-            clearBackups: () => run(['backups'], 'readwrite', (s) => { s.backups.clear(); })
+            clearBackups: () => run(['backups'], 'readwrite', (s) => { s.backups.clear(); }),
+            allBackups: () => run(['backups'], 'readonly', (s) => asP(s.backups.getAll())),
+            deleteBackups: (keys) => run(['backups'], 'readwrite', async (s) => { let n = 0; for (const k of (keys || [])) { if (await asP(s.backups.getKey(k)) !== undefined) { s.backups.delete(k); n++; } } return n; })
         };
     }
 
@@ -827,12 +840,18 @@
         if (!file || file.type !== 'file' || file.isLocked) return [];
         return [{ icon: 'ri-history-line', text: 'Local History...', handler: () => showForFile(file) }];
     }
+    // For the Storage page: the unsaved-edit copies that hot exit is keeping for these databases, and a way to delete them (and only them).
+    async function backupReport(dbNames) { const all = await quiet(store.allBackups()); return { on: hotExitOn(), items: summarizeBackups(all || [], { dbNames, pageId }) }; }
+    async function clearBackupsFor(dbNames) {
+        const all = await quiet(store.allBackups()); const keys = summarizeBackups(all || [], { dbNames }).map((b) => b.key);
+        return keys.length ? ((await quiet(store.deleteBackups(keys))) || 0) : 0;
+    }
     function clearAllHistory() { return quiet(store.clearHistory()).then(() => refreshTimeline()); }
 
     Object.assign(api, {
         pageId, noteOpened, noteEdit, noteSaved, tabClosing, noteActiveChanged, markManual, recoverFor, hasReview, reviewRecovered,
         purgeDatabases, onSettingChanged, explorerOptions, showForTab, showForFile, clearAllHistory, refreshTimeline, flushAll,
-        history, store, toggleAutoSave, renderAutoSave, activeTab, restoreDiff
+        history, store, toggleAutoSave, renderAutoSave, activeTab, restoreDiff, backupReport, clearBackupsFor
     });
     W.CodeMiniHistory = api;
 

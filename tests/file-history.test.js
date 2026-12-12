@@ -285,5 +285,30 @@ const MIN = 60000, DAY = 86400000;
     assert(/window\.CodeMiniHistory\.onSettingChanged\(key\)/.test(sp));
   });
 
+  console.log('hot exit backups, as the Storage page lists them');
+  await t('the store can list every backup and delete exactly the ones named', async () => {
+    const store = memoryStore();
+    for (const b of [{ key: 'a', dbName: 'db1', fileId: 'f1', name: 'one.js', content: 'abc', time: 3 }, { key: 'b', dbName: 'db2', fileId: 'f2', name: 'two.js', content: 'defgh', time: 1 }, { key: 'c', dbName: 'db1', fileId: 'f3', name: 'three.js', content: '', time: 2 }]) await store.putBackup(b);
+    assert.deepStrictEqual((await store.allBackups()).map((b) => b.key).sort(), ['a', 'b', 'c']);
+    assert.strictEqual(await store.deleteBackups(['a', 'zzz']), 1, 'only existing keys count');
+    assert.deepStrictEqual((await store.allBackups()).map((b) => b.key).sort(), ['b', 'c']);
+    assert.strictEqual(await store.deleteBackups([]), 0);
+  });
+  await t('summarizeBackups: newest first, size in characters, only the databases asked for, never the text itself', () => {
+    const rows = [{ key: 'a', dbName: 'db1', name: 'one.js', content: 'abc', time: 3, pageId: 'p1' }, { key: 'b', dbName: 'db2', name: 'two.js', content: 'defgh', time: 9, pageId: 'p2' }, { key: 'c', dbName: 'db1', name: 'three.js', content: '', time: 5, pageId: 'p2' }, { key: 'd', dbName: 'db1', name: 'four.js', time: 1 }];
+    const s = H.summarizeBackups(rows, { dbNames: ['db1'], pageId: 'p1' });
+    assert.deepStrictEqual(s.map((x) => x.key), ['c', 'a', 'd'], 'db1 only, newest first');
+    assert.deepStrictEqual(s.map((x) => x.chars), [0, 3, 0]);
+    assert.strictEqual(s.find((x) => x.key === 'a').mine, true); assert.strictEqual(s.find((x) => x.key === 'c').mine, false);
+    assert.ok(s.every((x) => !('content' in x)), 'the text is not handed on');
+    assert.strictEqual(H.summarizeBackups(rows, {}).length, 4, 'no filter: all of them');
+    assert.deepStrictEqual(H.summarizeBackups(null, {}), []); assert.deepStrictEqual(H.summarizeBackups([null, {}], {}).length, 1 - 1 + 1);
+  });
+  await t('wiring: the real store and the page API have the same two methods', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '../js/core/file-history.js'), 'utf8');
+    assert(/allBackups: \(\) => run\(\['backups'\], 'readonly'/.test(src) && /deleteBackups: \(keys\) => run\(\['backups'\], 'readwrite'/.test(src), 'the IndexedDB store');
+    assert(/backupReport, clearBackupsFor/.test(src), 'exported on window.CodeMiniHistory');
+  });
+
   console.log(`\n${n} file-history checks passed`);
 })().catch((e) => { console.error('FAIL', e); process.exit(1); });

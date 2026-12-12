@@ -72,6 +72,22 @@ t('Git history: a clean-up button that asks first, says what it removes, and sho
   const l = row(U.buildModel(base({ gitGc: { last: 1, ago: '2 days ago', removed: 3 } })), 'git-gc');
   assert.ok(/Last cleaned 2 days ago: removed 3 objects\./.test(l.text), l.text);
 });
+t('Hot exit backups: says what they are, lists the files with their age, warns before deleting, and covers off and nothing-kept', () => {
+  const NOW = 1e12, DAY = 86400000;
+  const none = row(U.buildModel(base({ hotExit: { on: true, items: [], now: NOW } })), 'hot-exit');
+  assert.ok(/Nothing to restore/.test(none.text) && /brings it back if the page closes before you save/.test(none.text), none.text); assert.strictEqual(none.action, null);
+  const off = row(U.buildModel(base({ hotExit: { on: false, items: [], now: NOW } })), 'hot-exit');
+  assert.ok(/Hot exit is off/.test(off.text) && /Settings > Application/.test(off.text) && off.action === null);
+  const items = [{ name: 'notes.txt', chars: 2048, time: NOW - 2 * DAY, mine: false }, { name: 'app.js', chars: 1000, time: NOW - 1000, mine: true }, { name: 'a.md', chars: 10, time: NOW - 9 * DAY, mine: false }, { name: 'b.md', chars: 10, time: NOW - 9 * DAY, mine: false }, { name: 'c.md', chars: 10, time: NOW - 9 * DAY, mine: false }];
+  const r = row(U.buildModel(base({ hotExit: { on: true, items, now: NOW } })), 'hot-exit');
+  assert.ok(/5 unsaved edits kept \(3\.0 KB\)/.test(r.text) && /notes\.txt \(2 days ago\)/.test(r.text) && /and 2 more/.test(r.text), r.text);
+  assert.ok(/1 of these is in a tab that is open now/.test(r.text) && /come back when the file is opened again/.test(r.text), r.text);
+  assert.deepStrictEqual([r.action.id, r.action.danger], ['clear-hotexit', true]);
+  assert.ok(/Delete 5 unsaved edits/.test(r.action.confirm) && /lost unless/.test(r.action.confirm) && /notes\.txt/.test(r.action.confirm), r.action.confirm);
+  const one = row(U.buildModel(base({ hotExit: { on: true, items: [items[0]], now: NOW } })), 'hot-exit'); assert.ok(/^1 unsaved edit kept/.test(one.text) && /Delete 1 unsaved edit\b/.test(one.action.confirm));
+  const left = row(U.buildModel(base({ hotExit: { on: false, items: [items[0]], now: NOW } })), 'hot-exit'); assert.ok(left.action && /Hot exit is off now \(Settings > Application\), so no new ones are made\.$/.test(left.text) && (left.text.match(/Hot exit is off/g) || []).length === 1, 'leftovers can still be cleared when it is off, and it says so once: ' + left.text);
+  assert.strictEqual(row(U.buildModel(base()), 'hot-exit'), null, 'no row when the module is not there');
+});
 t('Local History states the rule from the settings, and Recently closed says how many', () => {
   assert.ok(/Keeps 30 versions per file for 7 days/.test(row(U.buildModel(base({ history: { versions: 30, days: 7 } })), 'history').text));
   assert.ok(/1 version per file for 1 day/.test(row(U.buildModel(base({ history: { versions: 1, days: 1 } })), 'history').text));

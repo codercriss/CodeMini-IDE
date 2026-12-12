@@ -255,6 +255,6 @@ const plain = (x) => JSON.parse(JSON.stringify(x));
     const a = files.app; assert.ok(a.indexOf('tabsToRestore.forEach') < a.indexOf('CodeMiniDiff.restoreTabs(diffTabsToRestore)'), 'after the loop that restores file tabs');
     assert.ok(a.indexOf('CodeMiniDiff.restoreTabs(diffTabsToRestore)') < a.indexOf("// Revert to original active group"));
   });
-  await t('Local History exposes restoreDiff', () => { assert.ok(/activeTab, restoreDiff\n/.test(files.hist)); });
+  await t('Local History exposes restoreDiff', () => { assert.ok(/activeTab, restoreDiff(?:, [A-Za-z, ]+)?\n/.test(files.hist)); });
   console.log(`\n${n} diff-restore checks passed`);
 })().catch((e) => { console.error(e); process.exit(1); });
