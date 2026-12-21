@@ -1160,7 +1160,7 @@
 
 /* Action Icons inside Stacks */
 [data-theme="dark"] .stack-action i {
-  color: var(--accent-new);
+  color: var(--text-success);
 }
 [data-theme="dark"] .stack-action i:hover {
   opacity: 0.7;
@@ -1178,16 +1178,16 @@
 /* Specific Danger / Action Icons */
 [data-theme="dark"] .stack-action i[title="Forget All History"]:hover,
 [data-theme="dark"] .stack-action i[title="Close All Tabs"]:hover {
-  color: var(--color-danger);
+  color: var(--danger-text);
 }
-[data-theme="dark"] .stack-action-icon[style*="color: var(--color-danger)"],
-[data-theme="dark"] i[style*="color: var(--color-danger)"],
+[data-theme="dark"] .stack-action-icon[style*="color: var(--danger-text)"],
+[data-theme="dark"] i[style*="color: var(--danger-text)"],
 [data-theme="dark"] i[title="Empty Bin"] {
-  color: var(--color-danger) !important;
+  color: var(--danger-text) !important;
 }
 [data-theme="dark"] i[title="Restore Item"],
 [data-theme="dark"] i[title="Restore All"] {
-  color: var(--accent-new) !important;
+  color: var(--text-success) !important;
 }
 
 /* Badges (Foreground / Background / Timers) */
@@ -1243,7 +1243,7 @@
   border-radius: 4px;
 }
 [data-theme="dark"] .pkg-install-btn {
-  color: var(--accent-blue);
+  color: var(--text-accent);
 }
 [data-theme="dark"] .pkg-install-btn:hover {
   color: var(--accent-blue-light);
@@ -1252,7 +1252,7 @@
   color: var(--color-success);
 }
 [data-theme="dark"] .ri-loader-4-line {
-  color: var(--accent-blue);
+  color: var(--text-accent);
 }
 
 /* ====================================================
@@ -1326,7 +1326,7 @@
 /* Settings Danger Button Dark Theme */
 [data-theme="dark"] .settings-danger-btn {
   background: rgba(244, 135, 113, 0.1);
-  color: var(--color-danger);
+  color: var(--danger-text);
   border-color: rgba(244, 135, 113, 0.3);
 }
 
@@ -1378,13 +1378,13 @@
 
 /* File Browser Path Dark Theme */
 [data-theme="dark"] .file-browser-path p {
-  color: var(--accent-blue) !important;
+  color: var(--text-accent) !important;
 }
 
 /* Breadcrumb Dark Theme */
 [data-theme="dark"] #crumb-root,
 [data-theme="dark"] .crumb-link {
-  color: var(--accent-blue) !important;
+  color: var(--text-accent) !important;
 }
 
 /* Plot Card Dark Theme */
@@ -1436,3 +1436,61 @@
 
 /* Settings > Storage: the usage line stays a flat 2px line under the premium packs; the status words and the confirm buttons use the pack's own text colours */
 [data-theme-pack^="codemini-premium"] .st-usage-line, [data-theme-pack^="codemini-premium"] .st-usage-fill { border-radius: 0; }
+
+/* Accessible colour tokens (spec 33). Checked by tests/contrast.test.js. */
+:root {
+    --text-accent: #006be7;
+    --text-success: #007f72;
+    --danger-text: #d32f2f;
+    --warning-fg: #b98504;
+    --control-border: #8e8e8e;
+    --focus-ring: #2a8dff;
+}
+[data-theme="light"] {
+    --text-accent: #006be7;
+    --text-success: #007f72;
+    --danger-text: #d32f2f;
+    --warning-fg: #b98504;
+    --control-border: #8e8e8e;
+    --focus-ring: #2a8dff;
+}
+[data-theme="light"][data-theme-variant="plus"] {
+    --text-accent: #1460d4;
+    --text-success: #007266;
+    --danger-text: #c42929;
+    --warning-fg: #aa7a03;
+    --control-border: #7e838a;
+    --focus-ring: #1565e0;
+}
+[data-theme="dark"] {
+    --text-accent: #008efa;
+    --text-success: #26a69a;
+    --danger-text: #f48771;
+    --warning-fg: #fbc02d;
+    --control-border: #6e6e75;
+    --focus-ring: #0078d4;
+}
+[data-theme="dark"][data-theme-variant="plus"] {
+    --text-accent: #1f8fff;
+    --text-success: #26a69a;
+    --danger-text: #f48771;
+    --warning-fg: #fbc02d;
+    --control-border: #63636c;
+    --focus-ring: #1f8fff;
+}
+[data-theme-pack^="codemini-premium"] {
+    --text-accent: #d9a441;
+    --text-success: #c9963a;
+    --danger-text: #e5675a;
+    --warning-fg: #fbc02d;
+    --control-border: #6c637d;
+    --focus-ring: #d9a441;
+}
+[data-theme-pack="codemini-premium-light"] {
+    --text-accent: #885f19;
+    --text-success: #895f1a;
+    --danger-text: #b24235;
+    --warning-fg: #aa7a03;
+    --control-border: #97814c;
+    --focus-ring: #a8761f;
+}
