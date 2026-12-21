@@ -10,4 +10,6 @@ const ids = [...html.matchAll(/class="activity-item[^"]*" id="(\w+)"/g)].map(m =
 assert(ids.length > 0, 'no activity items found');
 ids.forEach(id => assert(read('js/core/a11y.js').includes(id + ':'), id + ' has no accessible name'));
 assert(read('css/style.css').includes(':focus-visible:not(.monaco-editor *)'), 'focus ring rule is missing');
+['reduced-motion: reduce', 'prefers-contrast: more', 'forced-colors: active'].forEach(q =>
+    assert(read('css/style.css').includes(q), q + ' rules are missing'));
 console.log('a11y checks passed');

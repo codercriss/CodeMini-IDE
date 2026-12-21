@@ -5692,3 +5692,75 @@ button, [role="button"] {
 .settings-control input[type="text"], .settings-control select {
     border-color: var(--control-border);
 }
+
+.skip-link {
+    position: fixed;
+    top: 4px;
+    left: 4px;
+    z-index: 100000;
+    padding: 8px 12px;
+    background: var(--bg-white);
+    color: var(--text-main);
+    border: 1px solid var(--control-border);
+    transform: translateY(-200%);
+}
+
+.skip-link:focus {
+    transform: none;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Accessibility (spec 33): reduced motion, contrast, focus ring and forced colours. */
+@media (prefers-reduced-motion: reduce) {
+:root:not([data-a11y-motion="off"]) *, :root:not([data-a11y-motion="off"]) *::before, :root:not([data-a11y-motion="off"]) *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+}
+
+/* The unsaved marker was a blink, so it needs a still replacement. */
+:root:not([data-a11y-motion="off"]) .tab.unsaved-blink span { font-style: italic; }
+:root:not([data-a11y-motion="off"]) .tab.unsaved-blink span::after { content: " *"; }
+}
+:root[data-a11y-motion="on"] *, :root[data-a11y-motion="on"] *::before, :root[data-a11y-motion="on"] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+}
+
+/* The unsaved marker was a blink, so it needs a still replacement. */
+:root[data-a11y-motion="on"] .tab.unsaved-blink span { font-style: italic; }
+:root[data-a11y-motion="on"] .tab.unsaved-blink span::after { content: " *"; }
+@media (prefers-contrast: more) {
+:root:not([data-a11y-contrast="standard"]), :root:not([data-a11y-contrast="standard"]) [data-theme], :root:not([data-a11y-contrast="standard"]) [data-theme-pack] {
+    --control-border: var(--text-main) !important;
+    --focus-ring: var(--text-main) !important;
+    --border-color: var(--text-muted) !important;
+    --text-muted: var(--text-main) !important;
+}
+}
+:root[data-a11y-contrast="high"], :root[data-a11y-contrast="high"] [data-theme], :root[data-a11y-contrast="high"] [data-theme-pack] {
+    --control-border: var(--text-main) !important;
+    --focus-ring: var(--text-main) !important;
+    --border-color: var(--text-muted) !important;
+    --text-muted: var(--text-main) !important;
+}
+
+:root[data-a11y-ring="strong"] :focus-visible:not(.monaco-editor *) { outline-width: 4px !important; }
+:root[data-a11y-ring="none"] :focus-visible { outline: none !important; }
+
+@media (forced-colors: active) {
+    :focus-visible:not(.monaco-editor *) { outline-color: Highlight !important; }
+    .tab.active, .bottom-panel-tab.active, .activity-item.active { outline: 2px solid Highlight; outline-offset: -2px; }
+    input, select, textarea:not(.monaco-editor *), button { border: 1px solid ButtonText; }
+}

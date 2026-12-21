@@ -110,7 +110,7 @@ window.getPrefixedKey = function(baseKey, winId = null, isProfile = null) {
 window.getDefaultSettings = function() {
   return {
       explorerDefaultView: 'List View', treeViewIndent: 15, profileAccentTint: true, syncProfileSettings: false, confirmBeforeExit: false, showBreadcrumbs: true, compactExplorer: false, hideCodeminiFolder: false, performanceMode: false, clearTrashOnExit: false,
-      autoSave: 'After Delay', autoSaveDelay: 1000, hotExit: 'On', localHistory: 'On', historyMaxEntries: 50, historyMaxDays: 14, trashRetentionDays: 30, formatOnSave: false, miniPreviewFollow: 'Auto', miniPreviewOpenIsland: true, miniPreviewConsole: true, extTheme: '', todayQuote: 'Daily', todayQuoteSet: 'Developer', todayMyQuotes: '', todayShowSeconds: false, todayClock24: 'Auto', restoreSession: true, enableTrashBin: true, autoCheckUpdates: true, maxMemory: 1024, fontSize: 13, fontFamily: "'Fira Code', monospace", fontWeight: 'normal', lineHeight: 21, letterSpacing: 0.3, fontLigatures: true, tabSize: 4, insertSpaces: true, wordWrap: 'off', minimap: false, lineNumbers: 'on', renderWhitespace: 'none', bracketPairs: true, smoothScrolling: true, cursorStyle: 'line', cursorBlinking: 'blink', mouseWheelZoom: false, editorFolding: true, renderLineHighlight: 'line', matchBrackets: 'always', cursorWidth: 2, colorTheme: 'CodeMini Light', iconTheme: 'Remix Icons', accentColor: '#3794ff', statusBarBackground: '', statusBarForeground: '', sidebarPosition: 'Left', activityBar: true, showWindowBar: true, windowOpacity: 100, nbAutoInstall: true, nbClearOnRestart: false, nbConfirmDelete: true, nbPlotBackground: 'White', nbCellFontSize: 13, nbCellFontFamily: "'Fira Code', monospace", nbCellLineHeight: 21, nbCellLetterSpacing: 0.3, nbCellLineNumbers: 'off', nbCellWordWrap: 'on', nbCellFolding: false, nbCellMinimap: false, nbCellRenderWhitespace: 'none', nbCellBracketPairs: true, nbCellCursorStyle: 'line', nbCellCursorBlinking: 'expand', nbCellSmoothScrolling: true, consoleAutoClear: false, consoleShowTimestamps: false, consoleAutoInstall: true, editorAutoInstall: true, terminalAutoInstall: true, consoleMaxHistory: 50, consoleFontSize: 14, consoleFontFamily: "var(--font-mono)", consoleLineHeight: 21, consoleWordWrap: 'on', termFontSize: 13, termFontFamily: "'Fira Code', Consolas, monospace", termTextColor: "#d4d4d4", termPromptColor: "#4caf50", termCmdColor: "#ffffff", termHistorySize: 100,
+      autoSave: 'After Delay', autoSaveDelay: 1000, hotExit: 'On', localHistory: 'On', historyMaxEntries: 50, historyMaxDays: 14, trashRetentionDays: 30, formatOnSave: false, miniPreviewFollow: 'Auto', miniPreviewOpenIsland: true, miniPreviewConsole: true, extTheme: '', screenReaderMode: 'Auto', reduceMotion: 'System', contrastMode: 'System', focusRing: 'Standard', announcements: 'Standard', todayQuote: 'Daily', todayQuoteSet: 'Developer', todayMyQuotes: '', todayShowSeconds: false, todayClock24: 'Auto', restoreSession: true, enableTrashBin: true, autoCheckUpdates: true, maxMemory: 1024, fontSize: 13, fontFamily: "'Fira Code', monospace", fontWeight: 'normal', lineHeight: 21, letterSpacing: 0.3, fontLigatures: true, tabSize: 4, insertSpaces: true, wordWrap: 'off', minimap: false, lineNumbers: 'on', renderWhitespace: 'none', bracketPairs: true, smoothScrolling: true, cursorStyle: 'line', cursorBlinking: 'blink', mouseWheelZoom: false, editorFolding: true, renderLineHighlight: 'line', matchBrackets: 'always', cursorWidth: 2, colorTheme: 'CodeMini Light', iconTheme: 'Remix Icons', accentColor: '#3794ff', statusBarBackground: '', statusBarForeground: '', sidebarPosition: 'Left', activityBar: true, showWindowBar: true, windowOpacity: 100, nbAutoInstall: true, nbClearOnRestart: false, nbConfirmDelete: true, nbPlotBackground: 'White', nbCellFontSize: 13, nbCellFontFamily: "'Fira Code', monospace", nbCellLineHeight: 21, nbCellLetterSpacing: 0.3, nbCellLineNumbers: 'off', nbCellWordWrap: 'on', nbCellFolding: false, nbCellMinimap: false, nbCellRenderWhitespace: 'none', nbCellBracketPairs: true, nbCellCursorStyle: 'line', nbCellCursorBlinking: 'expand', nbCellSmoothScrolling: true, consoleAutoClear: false, consoleShowTimestamps: false, consoleAutoInstall: true, editorAutoInstall: true, terminalAutoInstall: true, consoleMaxHistory: 50, consoleFontSize: 14, consoleFontFamily: "var(--font-mono)", consoleLineHeight: 21, consoleWordWrap: 'on', termFontSize: 13, termFontFamily: "'Fira Code', Consolas, monospace", termTextColor: "#d4d4d4", termPromptColor: "#4caf50", termCmdColor: "#ffffff", termHistorySize: 100,
       workspaceTrustEnabled: true, workspaceTrustUntrustedFiles: 'Prompt', workspaceTrustEmptyWindow: true, workspaceTrustStartupPrompt: 'Once', workspaceTrustBanner: 'Until Dismissed',
       isolationMode: 'Isolated', isolationPreview: 'Use global', isolationConsole: 'Use global', isolationTerminal: 'Use global', isolationNotebooks: 'Use global'
     };
@@ -182,6 +182,11 @@ window.reloadSettings = function(winId = null, isProfile = false) {
     miniPreviewFollow: pickOption('miniPreviewFollow', ['Auto', 'On', 'Off'], 'Auto'),
     miniPreviewOpenIsland: localStorage.getItem(getPrefixedKey('miniPreviewOpenIsland')) !== 'false',
     miniPreviewConsole: localStorage.getItem(getPrefixedKey('miniPreviewConsole')) !== 'false',
+    screenReaderMode: pickOption('screenReaderMode', ['Auto', 'On', 'Off'], 'Auto'),
+    reduceMotion: pickOption('reduceMotion', ['System', 'On', 'Off'], 'System'),
+    contrastMode: pickOption('contrastMode', ['System', 'Standard', 'High'], 'System'),
+    focusRing: pickOption('focusRing', ['Standard', 'Strong', 'None'], 'Standard'),
+    announcements: pickOption('announcements', ['Standard', 'Verbose', 'Errors only'], 'Standard'),
     // The installed theme in use (js/core/extensions.js); empty means one of the built-in themes.
     extTheme: localStorage.getItem(getPrefixedKey('extTheme')) || '',
     // Today in the Now Island (js/core/today.js).
@@ -946,6 +951,7 @@ document.addEventListener('DOMContentLoaded', () => {
     { id: 'terminal',    label: 'Terminal',     icon: 'ri-terminal-window-line' },
     { id: 'editor',      label: 'Editor',       icon: 'ri-code-box-line' },
     { id: 'theme',       label: 'Theme',        icon: 'ri-paint-brush-line' },
+    { id: 'accessibility', label: 'Accessibility', icon: 'ri-user-heart-line' },
     { id: 'keybinds',    label: 'Keybindings',  icon: 'ri-keyboard-line' },
     { id: 'application', label: 'Application',  icon: 'ri-window-fill' },
     { id: 'security',    label: 'Security',     icon: 'ri-shield-keyhole-line' },
@@ -1222,6 +1228,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="settings-sidebar-item" data-tab="editor"><i class="ri-code-box-line"></i> Editor</div>
         <div class="settings-sidebar-item" data-tab="snippets"><i class="ri-braces-line"></i> Snippets</div>
         <div class="settings-sidebar-item" data-tab="theme"><i class="ri-paint-brush-line"></i> Theme</div>
+        <div class="settings-sidebar-item" data-tab="accessibility"><i class="ri-user-heart-line"></i> Accessibility</div>
         <div class="settings-sidebar-item" data-tab="keybinds"><i class="ri-keyboard-line"></i> Keybindings</div>
         <div class="settings-sidebar-item" data-tab="application"><i class="ri-window-fill"></i> Application</div>
         <div class="settings-sidebar-item" data-tab="storage"><i class="ri-database-2-line"></i> Storage</div>
@@ -1382,6 +1389,14 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="sn-editor-wrap"><div id="snEditor" class="sn-editor"></div><div id="snStatus" class="sn-status"></div></div>
         </div>
 
+        <div class="settings-content-section" id="set-accessibility" data-section-label="Accessibility">
+          <div class="settings-item"><div class="settings-item-info"><strong>Screen reader mode</strong><span>For the code editor. When on, press Ctrl+M so Tab leaves the editor</span></div><div class="settings-control"><select data-setting="screenReaderMode"><option>Auto</option><option>On</option><option>Off</option></select></div></div>
+          <div class="settings-item"><div class="settings-item-info"><strong>Reduce motion</strong><span>Turn down animations</span></div><div class="settings-control"><select data-setting="reduceMotion"><option>System</option><option>On</option><option>Off</option></select></div></div>
+          <div class="settings-item"><div class="settings-item-info"><strong>Contrast</strong><span>Stronger borders and text</span></div><div class="settings-control"><select data-setting="contrastMode"><option>System</option><option>Standard</option><option>High</option></select></div></div>
+          <div class="settings-item"><div class="settings-item-info"><strong>Focus ring</strong><span>The outline around the control you reach by keyboard. None hides it</span></div><div class="settings-control"><select data-setting="focusRing"><option>Standard</option><option>Strong</option><option>None</option></select></div></div>
+          <div class="settings-item"><div class="settings-item-info"><strong>Announcements</strong><span>What screen readers are told about tasks and problems</span></div><div class="settings-control"><select data-setting="announcements"><option>Standard</option><option>Verbose</option><option>Errors only</option></select></div></div>
+        </div>
+
         <div class="settings-content-section" id="set-keybinds" data-section-label="Keybindings">
           <div class="settings-item"><div class="settings-item-info"><strong>Customize shortcuts</strong><span>Click the pencil beside a command, press the keys you want, then Enter (Esc cancels). A shortcut needs Ctrl or Alt, or is a function key.</span></div><div class="settings-control"><button class="settings-danger-btn" id="kbResetAll">Reset all</button></div></div>
           <div id="kbRows"></div>
@@ -1521,7 +1536,8 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="settings-tab" data-tab="editor"><i class="ri-code-box-line"></i> Editor</div>
       <div class="settings-tab" data-tab="snippets"><i class="ri-braces-line"></i> Snippets</div>
       <div class="settings-tab" data-tab="theme"><i class="ri-paint-brush-line"></i> Theme</div>
-      <div class="settings-tab" data-tab="keybinds"><i class="ri-keyboard-line"></i> Keybindings</div>
+      <div class="settings-tab" data-tab="accessibility"><i class="ri-user-heart-line"></i> Accessibility</div>
+        <div class="settings-tab" data-tab="keybinds"><i class="ri-keyboard-line"></i> Keybindings</div>
       <div class="settings-tab" data-tab="application"><i class="ri-window-fill"></i> Application</div>
       <div class="settings-tab" data-tab="storage"><i class="ri-database-2-line"></i> Storage</div>
       <div class="settings-tab" data-tab="security"><i class="ri-shield-keyhole-line"></i> Security</div>
