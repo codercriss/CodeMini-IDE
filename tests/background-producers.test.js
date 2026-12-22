@@ -113,6 +113,17 @@ const fnEnd = (src, from) => { const i = src.indexOf(from); assert(i >= 0, 'cann
   });
 
   // ------------------------------------------------------------------------------------------------------------------
+  await t('Git Stop is honoured only before the first write', async () => {
+    const git = read('js/git/git.js');
+    const at = (s) => { const i = git.indexOf(s); assert.ok(i > 0, s); return i; };
+    assert.ok(at('gitLockStop(ui);\n            await gitApplyTree(database, targetTree);'));
+    assert.ok(at('progress.lock?.();\n    progress.text(`Updating ${branch}...`);'));
+    const bg = makeBg(); let stops = 0;
+    const task = bg.reg.start({ kind: 'git', title: 'x', onStop: () => { stops++; } });
+    task.update({ stoppable: false });
+    assert.strictEqual(bg.reg.stop(task.id), false);
+    assert.strictEqual(stops, 0);
+  });
   console.log('Terminal (runCollected)');
   const execSrc = read('js/viewers/exec-client.js');
   function termEnv(host) {
@@ -121,7 +132,7 @@ const fnEnd = (src, from) => { const i = src.indexOf(from); assert(i >= 0, 'cann
       localStorage: { getItem: () => 'win_a' }, prompt: () => '' };
     const ctx = vm.createContext({ window: win, localStorage: win.localStorage, console, Promise, Object, String, Error });
     vm.runInContext(execSrc, ctx);
-    return { bg, exec: win.CodeMiniExec };
+    return { bg, win, exec: win.CodeMiniExec };
   }
   await t('a Terminal run is a task titled with the language and the first line of the code; its output reaches Peek as it arrives', async () => {
     let seen = null;
@@ -141,10 +152,21 @@ const fnEnd = (src, from) => { const i = src.indexOf(from); assert(i >= 0, 'cann
     assert.deepStrictEqual([b.bg.reg.finished()[0].state, b.bg.reg.finished()[0].text], ['error', 'host gone']);
     assert.strictEqual(out.res.error.message, 'host gone');
   });
-  await t('a Terminal task has no Stop (the Terminal has none, and stopping would reset the host)', async () => {
-    let s; const e = termEnv({ run: async () => { s = e.bg.reg.running()[0]; return { value: null, plots: [] }; } });
-    await e.exec.runCollected('terminal', { lang: 'js', code: '1', opts: {} });
-    assert.strictEqual(s.stoppable, false);
+  await t('a Terminal Stop asks first, and only a confirmed Stop restarts the host', async () => {
+    let fail, confirm, killed = 0;
+    const e = termEnv({ run: () => new Promise((resolve, reject) => { fail = reject; }) });
+    e.win.showCustomModal = (opts, ok) => { confirm = ok; };
+    e.win.CodeMiniRunner.killHost = () => { killed++; fail(new Error('the execution host was closed')); };
+    const done = e.exec.runCollected('terminal', { lang: 'js', code: '1', opts: {} });
+    await new Promise((r) => setTimeout(r, 0));
+    const id = e.bg.reg.running()[0] ? e.bg.reg.running()[0].id : null;
+    assert.ok(id, 'the run is listed');
+    assert.strictEqual(e.bg.reg.stop(id), false, 'nothing stops before the answer');
+    assert.strictEqual(killed, 0);
+    confirm();
+    await done;
+    assert.strictEqual(killed, 1);
+    assert.strictEqual(e.bg.reg.get(id).state, 'stopped');
   });
   await t('when the in-app engine is used instead (null result) no task is made', async () => {
     const bg = makeBg(); const win = { CodeMiniBackground: bg.reg, CodeMiniRunner: { modeFor: () => 'normal' }, localStorage: { getItem: () => 'w' } };
@@ -227,6 +249,11 @@ const fnEnd = (src, from) => { const i = src.indexOf(from); assert(i >= 0, 'cann
     task.update({ progress: 0.5 }); assert.strictEqual(e.bg.reg.get('nb:nbpane1').progress, 0.5);
     e.win.nbBgEnd(task, false);
     assert.deepStrictEqual([e.bg.reg.finished().length, e.bg.reg.finished()[0].state], [1, 'success']);
+  });
+  await t('Run All with a failed cell ends as failed, not finished', async () => {
+    const e = nbEnv(); let failed = '';
+    e.win.nbBgEnd({ id: 'x', fail: (m) => { failed = m; }, finish: () => { failed = 'finished'; } }, false, 2);
+    assert.strictEqual(failed, '2 cells failed');
   });
   await t('nbBgBegin is for the first caller only: while a task runs it returns null and does not take over', async () => {
     const e = nbEnv(); const first = e.win.nbBgBegin(e.pane);

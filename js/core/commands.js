@@ -13,7 +13,7 @@
         ['diff.compareWith', 'Compare Active File With...'], ['diff.compareSaved', 'Compare Active File with Saved'],
         ['settings.keybindings', 'Open Keyboard Shortcuts'], ['settings.snippets', 'Configure Snippets'],
         ['settings.json', 'Open Settings (JSON)'], ['settings.workspaceJson', 'Open Workspace Settings (JSON)'],
-        ['config.init', 'Initialize .codemini'], ['history.show', 'Show Local History for Active File']
+        ['view.welcome', 'Welcome: Open'], ['config.init', 'Initialize .codemini'], ['history.show', 'Show Local History for Active File']
     ];
     const byName = new Map(LIST.map(([id, name]) => [name, id]));
     const api = {

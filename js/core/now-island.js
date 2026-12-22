@@ -903,7 +903,6 @@
                     <span class="ni-tab" data-pane="notifications">Notifications<span class="ni-badge" id="niUnreadBadge" hidden>0</span></span>
                 </div>
                 <button type="button" class="ni-icon-btn ni-pin" id="niPin" hidden aria-pressed="true" aria-label="Keeping the island open while Mini Preview is open. Click to let it close on outside clicks" title="Keeping open while Mini Preview is open"><i class="ri-pushpin-fill"></i></button>
-                <i class="ri-layout-grid-fill" id=""></i>
                 <i class="ri-close-line" id="nowIslandClose"></i>
             </div>
         </div>

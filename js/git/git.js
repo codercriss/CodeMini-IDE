@@ -3435,8 +3435,19 @@ function gitSetRemoteProgress(ui, text) {
 // Now Island: a push, pull or fetch is a background task, so it stays visible (RUNNING, Peek, the status-bar spinner) when
 // Source Control is closed or the person is in another window. The step text that already goes to the status line also goes to the task.
 // notify:false because Git has its own notices for a failure (gitNotify) and its own toast for a success.
+// Stop for push and pull is cooperative: it is honoured between requests, and only until the first write.
+function gitCheckStop(ui) {
+    if (ui.stopRequested) throw Object.assign(new Error('Stopped'), { stopped: true });
+}
+// Call right before the first write. From here the operation must finish, so Stop goes away.
+function gitLockStop(ui) {
+    gitCheckStop(ui);
+    ui.bgTask?.update({ stoppable: false });
+}
 function gitBgStart(ui, verb, ref, branch) {
     gitBgFinish(ui); // never leave an earlier one dangling
+    ui.stopRequested = false;
+    ui.stopped = false;
     if (!window.CodeMiniBackground) return;
     const sidebar = () => document.getElementById('sourceControlSidebar');
     ui.bgTask = window.CodeMiniBackground.start({
@@ -3445,6 +3456,7 @@ function gitBgStart(ui, verb, ref, branch) {
         title: `Git: ${verb} ${ref.full}@${branch}`,
         source: 'Source Control',
         notify: false,
+        onStop: verb === 'fetch' ? undefined : () => { ui.stopRequested = true; },
         isHidden: () => { const sb = sidebar(); return !sb || !sb.classList.contains('open'); },
         onGoto: () => { const sb = sidebar(); if (!sb || !sb.classList.contains('open')) document.getElementById('menuSource')?.click(); }
     });
@@ -3461,7 +3473,8 @@ function gitBgFinish(ui) {
     if (!t) return;
     ui.bgTask = null;
     const r = ui.results && ui.results.remote;
-    if (r && r.level === 'error') t.fail(r.text);
+    if (ui.stopped) t.finish('stopped', r ? r.text : 'Stopped');
+    else if (r && r.level === 'error') t.fail(r.text);
     else t.finish('success', r && r.level === 'success' ? r.text : '');
 }
 // Begins a long-running remote operation's status line. Call it right after ui.busy.sync = true. It stores the
@@ -3662,6 +3675,7 @@ async function gitSendCommitsToRemote(ref, branch, state, plan, headTree, progre
         // branch. One file is written that way; everything else then goes up as usual.
         const first = Array.from(headTree.keys()).sort()[0];
         progress.text('Creating the first commit...');
+        progress.lock?.();
         const putFirst = (withBranch) => gitHubRequest(`${repoPath}/contents/${gitEncodePath(gitRepoPath(first))}`, {
             method: 'PUT',
             body: JSON.stringify(Object.assign({ message: 'Initial commit via CodeMini', content: gitBytesToBase64(gitFileBytes(headTree.get(first))) }, withBranch ? { branch } : {}))
@@ -3715,6 +3729,7 @@ async function gitSendCommitsToRemote(ref, branch, state, plan, headTree, progre
     const shaMap = new Map(); // our blob sha -> the sha GitHub reports (identical unless something normalised the bytes)
     let n = 0;
     for (const [sha, f] of toUpload) {
+        progress.check?.();
         n++; progress.text(`Uploading ${n}/${toUpload.size}: ${gitRepoPath(f.path)}`);
         const blob = await gitHubRequest(`${repoPath}/git/blobs`, { method: 'POST', body: JSON.stringify({ content: gitBytesToBase64(gitFileBytes(f)), encoding: 'base64' }) });
         shaMap.set(sha, blob.sha);
@@ -3736,6 +3751,7 @@ async function gitSendCommitsToRemote(ref, branch, state, plan, headTree, progre
         });
         parent = created.sha; baseTree = treeSha;
     }
+    progress.lock?.();
     progress.text(`Updating ${branch}...`);
     try {
         await gitHubRequest(`${repoPath}/git/refs/heads/${gitEncodePath(branch)}`, { method: 'PATCH', body: JSON.stringify({ sha: parent, force: false }) });
@@ -3768,7 +3784,7 @@ async function gitPushToGitHub() {
     ui.busy.sync = true;
     gitBgStart(ui, 'push', ref, branch);
     gitStartRemoteProgress(ui, `Checking ${ref.full}@${branch}...`);
-    const progress = { bootstrapped: false, text: (t) => gitSetRemoteProgress(ui, t) };
+    const progress = { bootstrapped: false, text: (t) => gitSetRemoteProgress(ui, t), check: () => gitCheckStop(ui), lock: () => gitLockStop(ui) };
     const track = (rec) => { try { gitSaveRemoteTracking(dbName, branch, rec); } catch (e) {} }; // bookkeeping only: never the reason a finished push reads as failed
     try {
         const state = await gitReadRemoteBranchState(ref, branch);
@@ -3806,6 +3822,11 @@ async function gitPushToGitHub() {
         gitClearNotice('git-push-failed');
         window.gitUpdateStatusBranch();
     } catch (e) {
+        if (e.stopped) {
+            ui.stopped = true;
+            gitSetResult(ui, 'remote', 'info', 'Push stopped. Nothing was changed on GitHub.');
+            return;
+        }
         const tail = progress.bootstrapped
             ? ' The empty repository received its first commit, but the rest of your changes were not pushed - push again to finish.'
             : ' Nothing was changed on GitHub.';
@@ -3872,6 +3893,7 @@ async function gitPullFromGitHub() {
             const targetTree = new Map();
             let done = 0;
             for (const item of blobs) {
+                gitCheckStop(ui);
                 done++;
                 gitSetRemoteProgress(ui, `Fetching ${done}/${blobs.length}: ${item.path}`);
                 const blob = await gitHubRequest(`/repos/${ref.full}/git/blobs/${item.sha}`);
@@ -3888,6 +3910,7 @@ async function gitPullFromGitHub() {
                 targetTree.set('/' + item.path, { content, encoding: isBinary ? 'base64' : 'text', name: item.path.split('/').pop() });
             }
 
+            gitLockStop(ui);
             await gitApplyTree(database, targetTree);
 
             const config = getGitConfig(dbName); const repo = getGitRepo(dbName);
@@ -3915,6 +3938,11 @@ async function gitPullFromGitHub() {
             gitClearNotice('git-pull-failed');
             window.gitUpdateStatusBranch();
         } catch (e) {
+            if (e.stopped) {
+                ui.stopped = true;
+                gitSetResult(ui, 'remote', 'info', 'Pull stopped. Your files were not changed.');
+                return;
+            }
             gitSetResult(ui, 'remote', 'error', gitFriendlyError(e));
             gitLog('pull', `Pull from ${ref.full}@${branch} failed: ${e.message}`, 'error', { repo: ref.full, branch }, dbName);
             if (!(e.status === 401 && !e.noToken)) {

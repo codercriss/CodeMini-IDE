@@ -120,7 +120,10 @@
     // The test files among the workspace's files: [{ path, lang, rec }]. Locked and binary files are never read.
     function discoverFiles(entries, config) {
         const cfg = config || parseTestConfig({}).config, out = [];
+        const ignore = typeof window !== 'undefined' && window.CodeMiniIgnore;
+        const isIgnored = ignore ? ignore.createMatcher((entries || []).map((e) => ({ path: e.path, content: e.rec.content }))) : () => false;
         (entries || []).forEach((e) => {
+            if (isIgnored(e.path)) return;
             if (e.rec.isLocked || e.rec.encoding === 'base64' || isExcluded(e.path, cfg.exclude)) return;
             const lang = LANGS.find((l) => (cfg.patterns[l] || []).some((p) => matchesPattern(e.path, p)));
             if (lang) out.push({ path: e.path, lang, rec: e.rec });

@@ -1674,7 +1674,7 @@ window.createNewTab = function(title, iconClass, isUnsaved = false, contentHTML 
     } else if (tabType === 'monaco-cell') {
         editorId = `editor-container-${typeof tabCounter !== 'undefined' ? tabCounter : Date.now()}`;
         pane.innerHTML = `<div id="${editorId}" style="width: 100%; height: 100%;"></div>`;
-    } else if (tabType === 'workspace') {
+    } else if (tabType === 'workspace' || tabType === 'welcome') {
         pane.innerHTML = contentHTML;
     } else {
         pane.innerHTML = `${breadcrumbHtml}<div style="flex: 1; position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden;">${contentHTML}</div>`;

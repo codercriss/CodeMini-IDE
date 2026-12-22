@@ -85,6 +85,8 @@ const STATIC_ASSETS = [
     '/js/core/app-map.js',
     '/js/core/file-kinds.js',
     '/js/core/editorconfig.js',
+    '/js/core/ignore.js',
+    '/js/core/welcome.js',
     '/js/core/name-conflicts.js',
     '/js/viewers/runner-client.js',
     '/js/viewers/exec-client.js',

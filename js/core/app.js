@@ -2406,6 +2406,7 @@ newItem.style.setProperty('--tree-indent', `${level * indentBase}px`);
     // File names are untrusted (zips, cloned repos, imports): escape every piece that reaches the markup.
     const nameHTML = `<span class="file-name-wrap" title="${CodeMiniEscape.html(file.name)}"><span class="file-name-head">${CodeMiniEscape.html(nameHead)}</span><span class="file-name-tail">${CodeMiniEscape.html(nameTail)}</span>${lockIcon}</span>`;
 
+    newItem.dataset.recordId = file.id;
     if(isFolder) {
         newItem.innerHTML = `<div class="file-item-left"><span class="file-icons-wrap">${expandIcon}<i class="ri-folder-2-line file-icon icon-folder"></i></span>${nameHTML}</div><div class="file-item-right">${dateStr}</div>`;
     } else {

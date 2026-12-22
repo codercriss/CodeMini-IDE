@@ -20,6 +20,16 @@ function getFileIconAndColor(name, isFolder = false) {
     };
   }
 
+  // The same icon the Explorer and tabs show; the list below is only a fallback.
+  if (typeof getFileIconHTML === 'function') {
+    const html = getFileIconHTML(name);
+    const icon = /<i class="([^"]*)"/.exec(html);
+    if (icon) {
+      const color = /style="[^"]*?color:\s*([^;"]+)/.exec(html);
+      return { icon: icon[1].replace(/\s*\bfile-icon\b/, ''), color: color ? color[1].trim() : 'var(--icon-gray)' };
+    }
+  }
+
   const lower = name.toLowerCase();
 
   // Consoles

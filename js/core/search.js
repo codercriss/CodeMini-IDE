@@ -288,9 +288,10 @@
                 dbInstance.close(); // done with it: an open connection here blocks deleting a workspace's database later
                 if (window.CodeMiniConfig) files = window.CodeMiniConfig.withoutConfig(files, query); // .codemini/ is skipped unless the query asks for it (feature 23)
                 const matches = [];
+                const ignored = window.CodeMiniIgnore?.useInSearch ? window.CodeMiniIgnore.ignoredIds(files) : new Set();
 
                 files.forEach(file => {
-                    if (file.type === 'file' && file.content && !file.isLocked) {
+                    if (file.type === 'file' && file.content && !file.isLocked && !ignored.has(file.id)) {
                         if (file.name.match(/\.(ipynb|irnb|sqlnb)$/i)) return; 
                         
                         regexObj.lastIndex = 0;

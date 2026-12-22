@@ -178,6 +178,8 @@
         function update(id, p) {
             var t = tasks.get(id); if (!t || t.state !== 'running' || !p) return;
             var changed = false;
+            // The point of no return was passed: take the Stop button away.
+            if (p.stoppable === false && t.onStop) { t.onStop = undefined; t.stopping = false; changed = true; }
             if (typeof p.detail === 'string' && p.detail !== t.detail) { t.detail = p.detail; changed = true; }
             if (typeof p.title === 'string' && p.title && p.title !== t.title) { t.title = p.title; changed = true; }
             if ('progress' in p) {
@@ -232,7 +234,10 @@
             if (!t || t.state !== 'running' || typeof t.onStop !== 'function' || t.stopping) return false;
             t.stopping = true;
             emit();
-            try { t.onStop(); } catch (e) { /* the producer ends the task itself, and says how */ }
+            var answer;
+            try { answer = t.onStop(); } catch (e) { /* the producer ends the task itself, and says how */ }
+            // false: nothing has been stopped yet (the producer is asking first), so Stop stays available.
+            if (answer === false) { t.stopping = false; emit(); return false; }
             return true;
         }
         function goto_(id) {

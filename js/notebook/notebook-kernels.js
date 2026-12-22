@@ -58,7 +58,7 @@ window.notifyNotebookRunDone = function (pane, startedAt, startWin, interrupted)
     const took = secs >= 60 ? Math.floor(secs / 60) + ' min ' + (secs % 60) + ' s' : secs + ' s';
     _nbNotify({
         id: 'nb-run-' + (pane && pane.id ? pane.id : 'x'),
-        title: 'Notebook run finished',
+        title: pane.querySelector?.('.cell[data-run-failed]') ? 'Notebook run finished with errors' : 'Notebook run finished',
         text: _nbTitleOf(pane) + ' finished running all its cells in ' + took + '.'
     });
 };
@@ -379,15 +379,18 @@ window.getSqlInstance = async function() {
             }
         } else {
             window._coreEngines.loading.sql = true;
+            const engineTask = _engineTask('SQL');
             try {
                 const statusCircles = document.querySelectorAll('.status-circle');
                 statusCircles.forEach(c => c.classList.add('running'));
 
                 const SQL = await window.initSqlJs({ locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/${file}` });
                 window._coreEngines.sql = SQL;
+                engineTask?.finish('success');
                 
                 statusCircles.forEach(c => c.classList.remove('running'));
             } catch(e) {
+                engineTask?.fail('The SQL engine did not load');
                 window._coreEngines.loading.sql = false;
                 document.querySelectorAll('.status-circle').forEach(c => c.classList.remove('running'));
                 window.setKernelStatus(pane, 'Failed to load. Please refresh.', true);
@@ -431,6 +434,7 @@ window.getPyodideInstance = async function() {
             }
         } else {
             window._coreEngines.loading.pyodide = true;
+            const engineTask = _engineTask('Python');
             try {
                 if (typeof loadPyodide === 'undefined') throw new Error("Pyodide not loaded. Please check your internet connection and refresh the page.");
                 
@@ -479,9 +483,11 @@ except Exception:
     pass
 `);
                 window._coreEngines.pyodide = py;
+                engineTask?.finish('success');
                 statusCircles.forEach(c => c.classList.remove('running'));
                 if (_nbAway(winId)) _nbNotify({ id: 'nb-engine-python', title: 'Python is ready', text: 'The Python engine finished loading. It is ready to run your notebook cells and stays loaded until you reload the app.' });
             } catch (e) {
+                engineTask?.fail('The Python engine did not load');
                 window._coreEngines.loading.pyodide = false;
                 document.querySelectorAll('.status-circle').forEach(c => c.classList.remove('running'));
                 window.setKernelStatus(pane, 'Failed to load. Please refresh.', true);
@@ -547,6 +553,7 @@ window.getWebRInstance = async function() {
             }
         } else {
             window._coreEngines.loading.webr = true;
+            const engineTask = _engineTask('R');
             try {
                 const statusCircles = document.querySelectorAll('.status-circle');
                 statusCircles.forEach(c => c.classList.add('running'));
@@ -556,10 +563,12 @@ window.getWebRInstance = async function() {
                 const webr = new WebR();
                 await webr.init();
                 window._coreEngines.webr = webr;
+                engineTask?.finish('success');
 
                 statusCircles.forEach(c => c.classList.remove('running'));
                 if (_nbAway(winId)) _nbNotify({ id: 'nb-engine-r', title: 'R is ready', text: 'The R engine finished loading. It is ready to run your notebook cells and stays loaded until you reload the app.' });
             } catch(e) {
+                engineTask?.fail('The R engine did not load');
                 window._coreEngines.loading.webr = false;
                 document.querySelectorAll('.status-circle').forEach(c => c.classList.remove('running'));
                 window.setKernelStatus(pane, 'Failed to load. Please refresh.', true);
@@ -959,6 +968,7 @@ async function _runCellCore(cell, pane) {
     // Workspace Trust: executing a code cell runs workspace content, which Restricted Mode turns off.
     // (Markdown/raw cells only render, and their output is sanitized below, so they stay usable.)
     if ((cell.dataset.cellType || 'code') === 'code' && window.WorkspaceTrust && !window.WorkspaceTrust.guard('Running notebook cells')) return;
+    delete cell.dataset.runFailed;
     const code = getCellCodeFromEditor(cell);
     if (!code && !code.trim()) return;
 
@@ -1109,6 +1119,7 @@ async function _runCellCore(cell, pane) {
             } catch(e) {
                 if (e && e.hostInterrupt) throw e;   // Interrupt shut the host down on purpose: not an SQL error
                 errorText += e.message;
+                cell.dataset.runFailed = '1';
             }
 
         } else if (kernelType === 'r' && useHost) {
@@ -1135,6 +1146,7 @@ async function _runCellCore(cell, pane) {
             if (hostRes.error) throw new Error(hostRes.error.name === 'BadRequest' ? _NB_OLD_RUNNER_R : hostRes.error.message);
             outputText += evOut;
             errorText += evErr;
+            cell.dataset.runFailed = '1';
             plots = Array.isArray(hostRes.plots) ? hostRes.plots : [];
         } else if (kernelType === 'r') {
             const webr = await window.getWebRInstance();
@@ -1287,6 +1299,7 @@ async function _runCellCore(cell, pane) {
             }
             outputText += evOut;
             errorText += evErr;
+            cell.dataset.runFailed = '1';
             if (hostRes.value && hostRes.value.text) outputText += String(hostRes.value.text);
             for (const h of htmlParts) {
                 const displayDiv = document.createElement('div');
@@ -1539,6 +1552,7 @@ _res
                 outputDiv.innerHTML = '<span style="color: var(--color-danger); font-weight: bold;">[Execution Interrupted] The kernel was stopped by the user.</span>';
             }
         } else {
+            cell.dataset.runFailed = '1';
             outputDiv.innerHTML = `<span style="color: var(--color-danger);">Error: ${CodeMiniEscape.html(errorMessage).replace(/\n/g, '<br>')}</span>`;
         }
         prompt.innerHTML = originalPrompt; prompt.style.color = '';
@@ -1547,7 +1561,8 @@ _res
         interruptBtns.forEach(b => b.classList.add('disabled'));
         window.kernelInterrupted = false; 
         
-        cell.dataset.lastExecutedCode = code;
+        if (cell.dataset.runFailed) delete cell.dataset.lastExecutedCode;
+        else cell.dataset.lastExecutedCode = code;
         
         triggerNotebookSave(pane);
 
@@ -1563,6 +1578,13 @@ _res
 }
 
 // ---- Now Island: a notebook run is a background task (RUNNING, Peek, Stop, the status-bar spinner) ----
+// Now Island: a first-time engine download shows as its own task, from wherever it was asked for.
+// A load shorter than the island's surface delay (an already cached engine) is never shown.
+function _engineTask(label) {
+    const bg = typeof window !== 'undefined' && window.CodeMiniBackground;
+    return bg ? bg.start({ id: 'engine:' + label, kind: 'download', title: 'Load ' + label + ' engine', notify: false }) : null;
+}
+
 // One task per notebook. Run All owns it (nbBgBegin / nbBgEnd, called by the Run All handlers) and each cell it runs only updates its title;
 // a cell run on its own (Run, Shift+Enter) makes its own task for the length of that cell. A run that ends within a second is never shown.
 // notify:false: finished long runs already have their own notification (notifyNotebookRunDone, above).
@@ -1590,10 +1612,13 @@ function _nbBgStart(pane, label) {
 // the cell wrapper notes it here, per task id, and nbBgEnd reads it.
 window._nbBgStopped = {};
 window.nbBgBegin = function (pane) { const b = _nbBgStart(pane, ''); if (b && b.owned) { delete window._nbBgStopped[b.task.id]; return b.task; } return null; };
-window.nbBgEnd = function (task, stopped) {
+window.nbBgEnd = function (task, stopped, failed) {
     if (!task) return;
     const was = stopped || !!window._nbBgStopped[task.id];
     delete window._nbBgStopped[task.id];
+    // A task's id is 'nb:' plus its pane id, so the failed cells can be counted from there.
+    if (failed === undefined) failed = document.getElementById?.(String(task.id).slice(3))?.querySelectorAll('.cell[data-run-failed]').length || 0;
+    if (!was && failed) { task.fail(failed === 1 ? '1 cell failed' : failed + ' cells failed'); return; }
     task.finish(was ? 'stopped' : 'success', was ? 'Stopped' : '');
 };
 

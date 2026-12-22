@@ -221,6 +221,7 @@
             { name: 'Open Terminal', icon: 'ri-terminal-window-line', keys: keyOf('view.toggleTerminal'), run: click('terminalIconItem') },
             { name: 'Toggle Sidebar', icon: 'ri-layout-left-line', keys: keyOf('view.toggleSidebar'), run: click('folderIconItem') },
             { name: 'Search Across Files', icon: 'ri-search-line', keys: keyOf('view.searchFiles'), run: click('searchIconItem') },
+            { name: 'Welcome: Open', icon: 'ri-compass-3-line', run: () => { if (W.CodeMiniWelcome) W.CodeMiniWelcome.open(); } },
             { name: 'Extensions', icon: 'ri-plug-line', run: click('extensionIconItem') },
             { name: 'Show Now Island', icon: 'ri-notification-3-line', run: () => { if (W.CodeMiniNowIsland) W.CodeMiniNowIsland.open(); } },
             { name: 'Settings', icon: 'ri-settings-6-line', run: click('settingsIconItem') },
@@ -286,7 +287,9 @@
                     while (cur && byId.has(cur) && guard++ < 64) { const p = byId.get(cur); parts.unshift(p.name); cur = p.parentId; }
                     return parts.join('/');
                 };
-                const files = rows.filter((r) => r.type === 'file').map((r) => ({ id: r.id, name: r.name, path: pathOf(r) }));
+                // Ignored files are left out, except dot files such as .env that people still need to open.
+                const skip = W.CodeMiniIgnore ? W.CodeMiniIgnore.ignoredIds(rows) : new Set();
+                const files = rows.filter((r) => r.type === 'file' && (!skip.has(r.id) || r.name.startsWith('.'))).map((r) => ({ id: r.id, name: r.name, path: pathOf(r) }));
                 const folders = rows.filter((r) => r.type === 'folder').map((r) => ({ id: r.id, name: r.name, path: pathOf(r) }));
                 cache = { dbName: database.name, at: Date.now(), files, folders, byId };
                 resolve(cache);

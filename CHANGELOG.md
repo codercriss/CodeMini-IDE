@@ -4,7 +4,20 @@ The app currently reports itself as v1.6.0 (Settings > About / Updates).
 
 ## Unreleased
 
+### Fixed
+- Removed the grid icon in the Now Island header, which did nothing.
+- Git push and pull can be stopped from the Now Island, only before the first write to GitHub or to your files.
+
+- A long Terminal run can be stopped from the Now Island. It asks first, because the host restarts and variables are cleared.
+- ZIP export can be stopped from the Now Island; nothing is downloaded.
+
+- JSON import and export and first-time Python, SQL and R engine loads now show as Now Island tasks.
+- Notebook Run All now ends as failed when a cell fails, the notification says so, and a failed cell runs again next time.
+- My Stacks (open, recently closed, recycle bin) shows the same file icons as the Explorer.
+
 ### Added
+- **Welcome page, phase 1** (spec feature 27): `js/core/welcome.js`; Start, Find your way (from the App Map), Shortcuts, setup at a glance and Help; opens once on first run, from the Workspace tab and the command palette.
+- **Shared ignore rules** (spec feature 30): `js/core/ignore.js` reads nested `.gitignore` and `.ignore`; Search (with a toggle), Quick Open and Test Explorer skip ignored files; the Explorer dims them.
 - **File kinds and .editorconfig, first slice** (spec feature 30): `js/core/file-kinds.js` decides editor language and dot file icons; `js/core/editorconfig.js` applies indentation from `.editorconfig` files.
 - **App Map, first data set** (spec feature 28): `js/core/app-map-data.js`, `app-map.js` (get, lookup, list, index, available, open) and `tests/app-map.test.js`. Reset Layout button styled.
 - **Layout, first release** (spec feature 29): `js/core/layout.js`; activity bar tooltips with shortcuts, "My Stacks" as the one name, badge component, automatic overflow, item context menu, Reset Layout (also in Settings > Application).

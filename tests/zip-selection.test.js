@@ -31,7 +31,7 @@ t('a parent loop cannot hang it', () => assert.deepStrictEqual(roots(new Set([F(
 
 console.log('the archive');
 // The wiring: the real buildZip loop from handleDownloadZip, run on a fake JSZip that records the paths it is given.
-const k = src.indexOf('    let lockedSkipped = 0;', j), l = src.indexOf('    try {\n        const content = await zip.generateAsync', k);
+const k = src.indexOf('    let lockedSkipped = 0;', j), l = src.indexOf('    try {\n        const content = await zipToBlob', k);
 assert(k > -1 && l > k, 'cannot find the ZIP builder in up-down.js');
 const body = src.slice(k, l);
 assert(/selectionRoots\(downloadSelectedFiles, allFiles\)\.forEach/.test(body), 'handleDownloadZip must build from selectionRoots(...)');
