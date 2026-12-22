@@ -123,16 +123,10 @@
         skip.textContent = 'Skip to editor';
         skip.addEventListener('click', () => focusRegion(REGIONS[2]));
         document.body.prepend(skip);
-
-        document.addEventListener('keydown', e => {
-            if (e.key !== 'F6' || e.ctrlKey || e.altKey || e.metaKey) return;
-            e.preventDefault();
-            e.stopPropagation();
-            step(e.shiftKey ? -1 : 1);
-        }, true);
+        window.CodeMiniRegions = { step };
 
         window.addEventListener('load', () => window.CodeMiniQuickOpen?.registerCommands(() => [
-            { name: 'Focus Next Region', run: () => step(1), keys: 'F6' },
+            { name: 'Focus Next Region', run: () => step(1), keys: window.CodeMiniKeybindings?.label?.('view.nextRegion') || 'F6' },
             { name: 'Focus Previous Region', run: () => step(-1), keys: 'Shift+F6' },
             ...REGIONS.map(r => ({ name: 'Focus ' + r.name, run: () => setTimeout(() => focusRegion(r), 50) }))
         ]));
@@ -458,8 +452,17 @@
             root.dataset.a11yMotion = String(settings().reduceMotion || 'System').toLowerCase();
             root.dataset.a11yContrast = String(settings().contrastMode || 'System').toLowerCase();
             root.dataset.a11yRing = String(settings().focusRing || 'Standard').toLowerCase();
-            window.monaco?.editor.getEditors?.().forEach(ed => ed.updateOptions(editorOptions()));
+            window.monaco?.editor.getEditors?.().forEach(ed => {
+                const cell = !!ed.getDomNode?.()?.closest('[class*="nb-"]');
+                const smooth = !!settings()[cell ? 'nbCellSmoothScrolling' : 'smoothScrolling'];
+                ed.updateOptions({ ...editorOptions(), smoothScrolling: smooth && !reduced() });
+            });
         }
+        const reduced = () => {
+            const choice = settings().reduceMotion;
+            return choice === 'On' || (choice !== 'Off' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+        };
+        window.CodeMiniMotionReduced = reduced;
         window.addEventListener('load', () => {
             ['saveSetting', 'reloadSettings'].forEach(name => {
                 const original = window[name];
@@ -475,7 +478,7 @@
             const wait = setInterval(() => {
                 if (!window.monaco?.editor) return;
                 clearInterval(wait);
-                window.monaco.editor.onDidCreateEditor(ed => setTimeout(() => ed.updateOptions(editorOptions()), 0));
+                window.monaco.editor.onDidCreateEditor(() => setTimeout(applyPreferences, 0));
                 applyPreferences();
             }, 500);
         });

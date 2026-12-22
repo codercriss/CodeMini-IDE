@@ -3484,10 +3484,6 @@ body.preview-docked .lp-resizer {
 }
 
 /* Disable animations globally for Performance Mode */
-body.no-animations * {
-    transition: none !important;
-    animation: none !important;
-}
 
 /* --- Compact Explorer Settings Override --- */
 body.compact-explorer .file-item {
@@ -4571,7 +4567,7 @@ body.compact-explorer .tree-view-item {
 .rel-viewall:hover { background: var(--hover-blue); border-color: var(--accent-blue); }
 .rel-viewall:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
 @media (max-width: 560px) { .rel-date, .rel-count { display: none; } .rel-meta { display: block; } .rel-features { padding-left: 14px; } }
-@media (prefers-reduced-motion: reduce) { .rel-body, .rel-card.open .rel-body, .rel-chevron { transition: none; } }
+@media (prefers-reduced-motion: reduce) { :root:not([data-a11y-motion="off"]) .rel-body, :root:not([data-a11y-motion="off"]) .rel-card.open .rel-body, :root:not([data-a11y-motion="off"]) .rel-chevron { transition: none; } }
 
 /* The "Version History" tab page */
 .versions-page { padding: 16px; height: 100%; overflow-y: auto; color: var(--text-main); }
@@ -5092,7 +5088,7 @@ html.is-pwa code, html.is-pwa samp {
 @keyframes tkSpin { to { transform: rotate(360deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-    .tk-spin { animation: none; }
+    :root:not([data-a11y-motion="off"]) .tk-spin { animation: none; }
 }
 
 .tk-banner {
@@ -5252,7 +5248,7 @@ html.is-pwa code, html.is-pwa samp {
 .te-idle { color: var(--text-muted); opacity: 0.7; }
 .te-spin { display: inline-block; animation: te-rot 1s linear infinite; color: var(--text-accent); }
 @keyframes te-rot { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .te-spin { animation: none; } }
+@media (prefers-reduced-motion: reduce) { :root:not([data-a11y-motion="off"]) .te-spin { animation: none; } }
 .sb-header .sb-icon-btn.on { color: var(--text-accent); opacity: 1; }
 .sb-header .sb-icon-btn:disabled { opacity: 0.3; cursor: default; }
 
@@ -5720,14 +5716,14 @@ button, [role="button"] {
 
 /* Accessibility (spec 33): reduced motion, contrast, focus ring and forced colours. */
 @media (prefers-reduced-motion: reduce) {
-:root:not([data-a11y-motion="off"]) *, :root:not([data-a11y-motion="off"]) *::before, :root:not([data-a11y-motion="off"]) *::after {
+:root:not([data-a11y-motion="off"]) *,  :root:not([data-a11y-motion="off"]) *::before,  :root:not([data-a11y-motion="off"]) *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
 }
 
-/* The unsaved marker was a blink, so it needs a still replacement. */
+:root:not([data-a11y-motion="off"]) /* The unsaved marker was a blink,  so it needs a still replacement. */
 :root:not([data-a11y-motion="off"]) .tab.unsaved-blink span { font-style: italic; }
 :root:not([data-a11y-motion="off"]) .tab.unsaved-blink span::after { content: " *"; }
 }
@@ -5764,3 +5760,19 @@ button, [role="button"] {
     .tab.active, .bottom-panel-tab.active, .activity-item.active { outline: 2px solid Highlight; outline-offset: -2px; }
     input, select, textarea:not(.monaco-editor *), button { border: 1px solid ButtonText; }
 }
+
+/* The first heading on Storage sits inside its own host, so the first-child rule above missed it. */
+#storageManager > .settings-category-title:first-child {
+    margin-top: 0;
+}
+
+/* Layout (spec 29): badges and overflow. */
+.activity-item { position: relative; }
+.activity-item.overflowed { display: none !important; }
+.activity-badge {
+    position: absolute; top: 6px; right: 5px; min-width: 14px; height: 14px; padding: 0 3px;
+    border-radius: 7px; background: var(--text-accent); color: var(--bg-white);
+    font: 700 10px/14px sans-serif; text-align: center; pointer-events: none;
+}
+.activity-badge.dot { min-width: 8px; width: 8px; height: 8px; padding: 0; }
+#layoutMenu { position: fixed; }

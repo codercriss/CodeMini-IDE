@@ -120,6 +120,10 @@
         { id: 'view.toggleSidebar', category: 'Navigation & Formatting', name: 'Toggle Sidebar', description: 'Show or hide the Explorer sidebar', defaults: ['Ctrl+B'], scope: 'global', when: 'Not while typing in a Word document' },
         { id: 'view.toggleTerminal', category: 'Navigation & Formatting', name: 'Open Terminal', description: 'Open the integrated terminal', defaults: ['Ctrl+`'], scope: 'global', when: 'Always' },
         { id: 'view.searchFiles', category: 'Navigation & Formatting', name: 'Search Across Files', description: 'Open search in the sidebar', defaults: ['Ctrl+Shift+F'], scope: 'global', when: 'Always' },
+        { id: 'view.extensions', category: 'Navigation & Formatting', name: 'Extensions', description: 'Open the Extensions view', defaults: ['Alt+X'], scope: 'global', when: 'Always' },
+        { id: 'view.nowIsland', category: 'Navigation & Formatting', name: 'Show Now Island', description: 'Open the Now Island', defaults: ['Alt+I'], scope: 'global', when: 'Always' },
+        { id: 'view.nextRegion', category: 'Navigation & Formatting', name: 'Focus Next Region', description: 'Move to the next part of the window', defaults: ['F6'], scope: 'global', when: 'Always' },
+        { id: 'view.previousRegion', category: 'Navigation & Formatting', name: 'Focus Previous Region', description: 'Move to the previous part of the window', defaults: ['Shift+F6'], scope: 'global', when: 'Always' },
         { id: 'editor.format', category: 'Navigation & Formatting', name: 'Format Document', description: 'Format the active file or notebook', defaults: ['Shift+Alt+F'], scope: 'global', when: 'Always' },
         { id: 'scm.commit', category: 'Source Control', name: 'Commit', description: 'Commit the staged changes', defaults: ['Ctrl+Enter'], scope: 'scm', when: 'The commit message box is focused' }
     ];
@@ -235,6 +239,10 @@
         return g ? g.querySelector('.tab.active') : document.querySelector('.tab.active');
     };
     const RUN = {
+        'view.extensions': click('extensionIconItem'),
+        'view.nowIsland': () => { if (W.CodeMiniNowIsland) W.CodeMiniNowIsland.open(); },
+        'view.nextRegion': () => W.CodeMiniRegions && W.CodeMiniRegions.step(1),
+        'view.previousRegion': () => W.CodeMiniRegions && W.CodeMiniRegions.step(-1),
         'file.save': () => { if (typeof W.performActiveSave === 'function') W.performActiveSave(); },
         'file.new': click('menuNewFile'),
         'tab.close': () => { const t = activeTabEl(); const b = t && t.querySelector('.tab-close'); if (b) b.click(); },
@@ -273,6 +281,10 @@
         }
     });
     CATALOG.forEach((c) => registry.register(Object.assign({}, c, RUN[c.id] ? { run: RUN[c.id] } : {}, TEST[c.id] ? { test: TEST[c.id] } : {})));
+    // Every other palette command can be given a shortcut too. None has a default.
+    ((W.CodeMiniCommands && W.CodeMiniCommands.LIST) || []).forEach(([id, name]) => {
+        if (!registry.get(id)) registry.register({ id, category: 'Other Commands', name, description: name, run: () => W.CodeMiniCommands.run(id) });
+    });
     registry.reload();
     // Captured so neither Monaco nor the browser (Print, Save page) gets the key first.
     document.addEventListener('keydown', (e) => { registry.handle(e); }, true);

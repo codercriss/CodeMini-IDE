@@ -110,7 +110,7 @@ window.showSuccessToast = function(message) {
         clearTimeout(autoDismiss);
         el.classList.add('fade-out');
         // Finishes removing the toast whether or not its fade-out actually plays.
-        // Performance Mode (settings-profile.js) adds body.no-animations, whose CSS
+        // Anything that removes animations (body.no-animations did) has CSS whose
         // rule sets `animation: none !important` on every element - so under it,
         // 'animationend' never fires on .fade-out, and this used to be the ONLY
         // thing that removed the toast: with Performance Mode on, every toast just

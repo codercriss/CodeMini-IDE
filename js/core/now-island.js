@@ -830,11 +830,10 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .ni-task-bar.indeterminate > span { animation: none; width: 100%; opacity: 0.45; }
-            .ni-run-ring,
-            .window-tab.has-running::after { animation: none; }
-            .ni-pp, .ni-pp.fade-out { animation: none; }
-            .ni-task-bar > span { transition: none; }
+            :root:not([data-a11y-motion="off"]) .ni-task-bar.indeterminate > span { animation: none; width: 100%; opacity: 0.45; }
+            :root:not([data-a11y-motion="off"]) .ni-run-ring, :root:not([data-a11y-motion="off"]) .window-tab.has-running::after { animation: none; }
+            :root:not([data-a11y-motion="off"]) .ni-pp, :root:not([data-a11y-motion="off"]) .ni-pp.fade-out { animation: none; }
+            :root:not([data-a11y-motion="off"]) .ni-task-bar > span { transition: none; }
         }
 
         /* Mobile Adaptations */

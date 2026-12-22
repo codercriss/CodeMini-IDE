@@ -102,7 +102,8 @@ t('no two defaults clash where their scopes overlap', () => {
 t('the shortcuts that were fixed before are the defaults now', () => {
   const want = { 'file.save': ['Ctrl+S'], 'file.new': ['Alt+N'], 'tab.close': ['Alt+W'], 'notebook.runCell': ['Ctrl+Enter'], 'notebook.runAdvance': ['Shift+Enter'],
     'quickOpen.files': ['Ctrl+P'], 'quickOpen.commands': ['F1', 'Ctrl+Shift+P'], 'view.toggleSidebar': ['Ctrl+B'], 'view.toggleTerminal': ['Ctrl+`'],
-    'view.searchFiles': ['Ctrl+Shift+F'], 'editor.format': ['Shift+Alt+F'], 'tasks.runBuild': ['Ctrl+Shift+B'], 'preview.selected': ['Alt+P'], 'scm.commit': ['Ctrl+Enter'] };
+    'view.searchFiles': ['Ctrl+Shift+F'], 'editor.format': ['Shift+Alt+F'], 'tasks.runBuild': ['Ctrl+Shift+B'], 'preview.selected': ['Alt+P'], 'scm.commit': ['Ctrl+Enter'],
+    'view.extensions': ['Alt+X'], 'view.nowIsland': ['Alt+I'], 'view.nextRegion': ['F6'], 'view.previousRegion': ['Shift+F6'] };
   assert.deepStrictEqual(Object.fromEntries(CATALOG.map((c) => [c.id, c.defaults])), want);
 });
 t('every global command has an action in the browser half, and a scoped one has none to run', () => {

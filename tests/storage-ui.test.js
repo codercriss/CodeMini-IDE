@@ -109,8 +109,7 @@ t('Security data is informational: the vault and the device key cannot be cleare
 });
 t('Reset: "Reset this profile" opens the existing confirm window, and "Erase everything" needs the exact word typed', () => {
   const m = U.buildModel(base());
-  const rp = row(m, 'reset-profile'); assert.deepStrictEqual([rp.action.id, rp.action.dialog, rp.action.danger], ['reset-profile', true, true]);
-  assert.ok(/device key and the downloaded libraries are not touched/.test(rp.text), 'the scope is spelled out');
+  assert.ok(!row(m, 'reset-profile'), 'Reset this profile lives in Settings > Application only');
   const ea = row(m, 'erase-all'); assert.strictEqual(ea.typed.word, 'ERASE'); assert.strictEqual(ea.action, undefined, 'no one-press button');
   assert.ok(/cannot be recovered afterwards/.test(ea.text) && /all windows and profiles/.test(ea.text) && /device key/.test(ea.text) && /Export your work first/.test(ea.text));
   assert.strictEqual(ea.typed.word, require('../js/core/erase-all.js').WORD, 'the page and the eraser agree on the word');

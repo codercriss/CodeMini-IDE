@@ -109,7 +109,7 @@ window.getPrefixedKey = function(baseKey, winId = null, isProfile = null) {
 // (js/core/settings-json.js), so there is one list of what a setting is called and what its default is.
 window.getDefaultSettings = function() {
   return {
-      explorerDefaultView: 'List View', treeViewIndent: 15, profileAccentTint: true, syncProfileSettings: false, confirmBeforeExit: false, showBreadcrumbs: true, compactExplorer: false, hideCodeminiFolder: false, performanceMode: false, clearTrashOnExit: false,
+      explorerDefaultView: 'List View', treeViewIndent: 15, profileAccentTint: true, syncProfileSettings: false, confirmBeforeExit: false, showBreadcrumbs: true, compactExplorer: false, hideCodeminiFolder: false, clearTrashOnExit: false,
       autoSave: 'After Delay', autoSaveDelay: 1000, hotExit: 'On', localHistory: 'On', historyMaxEntries: 50, historyMaxDays: 14, trashRetentionDays: 30, formatOnSave: false, miniPreviewFollow: 'Auto', miniPreviewOpenIsland: true, miniPreviewConsole: true, extTheme: '', screenReaderMode: 'Auto', reduceMotion: 'System', contrastMode: 'System', focusRing: 'Standard', announcements: 'Standard', todayQuote: 'Daily', todayQuoteSet: 'Developer', todayMyQuotes: '', todayShowSeconds: false, todayClock24: 'Auto', restoreSession: true, enableTrashBin: true, autoCheckUpdates: true, maxMemory: 1024, fontSize: 13, fontFamily: "'Fira Code', monospace", fontWeight: 'normal', lineHeight: 21, letterSpacing: 0.3, fontLigatures: true, tabSize: 4, insertSpaces: true, wordWrap: 'off', minimap: false, lineNumbers: 'on', renderWhitespace: 'none', bracketPairs: true, smoothScrolling: true, cursorStyle: 'line', cursorBlinking: 'blink', mouseWheelZoom: false, editorFolding: true, renderLineHighlight: 'line', matchBrackets: 'always', cursorWidth: 2, colorTheme: 'CodeMini Light', iconTheme: 'Remix Icons', accentColor: '#3794ff', statusBarBackground: '', statusBarForeground: '', sidebarPosition: 'Left', activityBar: true, showWindowBar: true, windowOpacity: 100, nbAutoInstall: true, nbClearOnRestart: false, nbConfirmDelete: true, nbPlotBackground: 'White', nbCellFontSize: 13, nbCellFontFamily: "'Fira Code', monospace", nbCellLineHeight: 21, nbCellLetterSpacing: 0.3, nbCellLineNumbers: 'off', nbCellWordWrap: 'on', nbCellFolding: false, nbCellMinimap: false, nbCellRenderWhitespace: 'none', nbCellBracketPairs: true, nbCellCursorStyle: 'line', nbCellCursorBlinking: 'expand', nbCellSmoothScrolling: true, consoleAutoClear: false, consoleShowTimestamps: false, consoleAutoInstall: true, editorAutoInstall: true, terminalAutoInstall: true, consoleMaxHistory: 50, consoleFontSize: 14, consoleFontFamily: "var(--font-mono)", consoleLineHeight: 21, consoleWordWrap: 'on', termFontSize: 13, termFontFamily: "'Fira Code', Consolas, monospace", termTextColor: "#d4d4d4", termPromptColor: "#4caf50", termCmdColor: "#ffffff", termHistorySize: 100,
       workspaceTrustEnabled: true, workspaceTrustUntrustedFiles: 'Prompt', workspaceTrustEmptyWindow: true, workspaceTrustStartupPrompt: 'Once', workspaceTrustBanner: 'Until Dismissed',
       isolationMode: 'Isolated', isolationPreview: 'Use global', isolationConsole: 'Use global', isolationTerminal: 'Use global', isolationNotebooks: 'Use global'
@@ -150,7 +150,6 @@ window.reloadSettings = function(winId = null, isProfile = false) {
     hideCodeminiFolder: localStorage.getItem(getPrefixedKey('hideCodeminiFolder')) === 'true',
 
     // New Application Settings
-    performanceMode: localStorage.getItem(getPrefixedKey('performanceMode')) === 'true',
     clearTrashOnExit: localStorage.getItem(getPrefixedKey('clearTrashOnExit')) === 'true',
 
     // Security Settings (Workspace Trust) - same defaults as the VS Code settings they mirror
@@ -183,7 +182,7 @@ window.reloadSettings = function(winId = null, isProfile = false) {
     miniPreviewOpenIsland: localStorage.getItem(getPrefixedKey('miniPreviewOpenIsland')) !== 'false',
     miniPreviewConsole: localStorage.getItem(getPrefixedKey('miniPreviewConsole')) !== 'false',
     screenReaderMode: pickOption('screenReaderMode', ['Auto', 'On', 'Off'], 'Auto'),
-    reduceMotion: pickOption('reduceMotion', ['System', 'On', 'Off'], 'System'),
+    reduceMotion: pickOption('reduceMotion', ['System', 'On', 'Off'], localStorage.getItem(getPrefixedKey('performanceMode')) === 'true' ? 'On' : 'System'),
     contrastMode: pickOption('contrastMode', ['System', 'Standard', 'High'], 'System'),
     focusRing: pickOption('focusRing', ['Standard', 'Strong', 'None'], 'Standard'),
     announcements: pickOption('announcements', ['Standard', 'Verbose', 'Errors only'], 'Standard'),
@@ -334,7 +333,7 @@ window.saveSetting = function(key, value, opts) {
 
   if (!transient) localStorage.setItem(prefixedKey, value);
 
-  if (['colorTheme', 'themePack', 'accentColor', 'statusBarBackground', 'statusBarForeground', 'windowOpacity', 'sidebarPosition', 'activityBar', 'showWindowBar', 'profileAccentTint', 'performanceMode', 'showBreadcrumbs', 'compactExplorer'].includes(key)) {
+  if (['colorTheme', 'themePack', 'accentColor', 'statusBarBackground', 'statusBarForeground', 'windowOpacity', 'sidebarPosition', 'activityBar', 'showWindowBar', 'profileAccentTint', 'reduceMotion', 'showBreadcrumbs', 'compactExplorer'].includes(key)) {
       if (typeof window.applyTheme === 'function') window.applyTheme();
       // applyTheme() just recalculated whether a Theme Pack is active - the
       // Color Theme / Accent Color lock state in the Settings panel needs to
@@ -478,13 +477,6 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       localStorage.setItem('codemini_theme_cache', JSON.stringify(themeCache));
     } catch (e) { /* storage unavailable: next load just won't get the early theme */ }
-
-    // Performance Mode Logic
-    if (window.appSettings.performanceMode) {
-        document.body.classList.add('no-animations');
-    } else {
-        document.body.classList.remove('no-animations');
-    }
     
     // Compact Explorer Logic
     if (window.appSettings.compactExplorer) {
@@ -665,6 +657,21 @@ document.addEventListener('DOMContentLoaded', () => {
       if (hint.dataset.baseText === undefined) hint.dataset.baseText = hint.textContent;
       hint.textContent = trustOn ? hint.dataset.baseText : hint.dataset.baseText + ' No effect while Workspace Trust is disabled.';
       row.style.opacity = trustOn ? '' : '0.55';
+    });
+
+    const a = window.appSettings;
+    [['clearTrashOnExit', a.enableTrashBin !== false, 'No effect while the Trash Bin is off.'],
+     ['trashRetentionDays', a.enableTrashBin !== false, 'No effect while the Trash Bin is off.'],
+     ['autoSaveDelay', a.autoSave === 'After Delay', 'Used only when Auto Save is After Delay.'],
+     ['smoothScrolling', !window.CodeMiniMotionReduced?.(), 'Off while motion is reduced.'],
+     ['nbCellSmoothScrolling', !window.CodeMiniMotionReduced?.(), 'Off while motion is reduced.']
+    ].forEach(([key, applies, note]) => {
+      const row = container.querySelector(`[data-setting="${key}"]`)?.closest('.settings-item');
+      const hint = row?.querySelector('.settings-item-info span');
+      if (!hint) return;
+      if (hint.dataset.baseText === undefined) hint.dataset.baseText = hint.textContent;
+      hint.textContent = applies ? hint.dataset.baseText : `${hint.dataset.baseText}. ${note}`;
+      row.style.opacity = applies ? '' : '0.55';
     });
 
     // Lock Color Theme + Accent Color while a Theme Pack is active - the
@@ -1259,11 +1266,9 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="settings-item"><div class="settings-item-info"><strong>Auto Save</strong><span>Automatically save files after changes</span></div><div class="settings-control"><select data-setting="autoSave"><option>After Delay</option><option>On Focus Change</option><option>On Tab Change</option><option>Off</option></select></div></div>
           <div class="settings-item"><div class="settings-item-info"><strong>Auto Save Delay</strong><span>Delay in ms to trigger auto save</span></div><div class="settings-control"><input type="number" data-setting="autoSaveDelay" style="width: 80px;"></div></div>
           <div class="settings-item"><div class="settings-item-info"><strong>Format On Save</strong><span>Format a file on save</span></div><div class="settings-control"><input type="checkbox" data-setting="formatOnSave"></div></div>
-          <div class="settings-item"><div class="settings-item-info"><strong>Auto-Install Python Packages</strong><span>When Run, the bottom Console or Debug runs Python, install the modules it imports. !pip install lines always work</span></div><div class="settings-control"><input type="checkbox" data-setting="editorAutoInstall"></div></div>
+          <div class="settings-item"><div class="settings-item-info"><strong>Auto-Install Python Packages (Editor Run)</strong><span>When Run, the bottom Console or Debug runs Python, install the modules it imports. !pip install lines always work</span></div><div class="settings-control"><input type="checkbox" data-setting="editorAutoInstall"></div></div>
           <div class="settings-item"><div class="settings-item-info"><strong>Restore Session</strong><span>Reopen tabs from previous session</span></div><div class="settings-control"><input type="checkbox" data-setting="restoreSession"></div></div>
           <div class="settings-item"><div class="settings-item-info"><strong>Hot Exit</strong><span>Keep text you have typed but not saved, and bring it back after a reload or crash</span></div><div class="settings-control"><select data-setting="hotExit"><option value="On">On</option><option value="Off">Off</option></select></div></div>
-          <div class="settings-item"><div class="settings-item-info"><strong>Enable Trash Bin</strong><span>Move deleted items to recycle bin</span></div><div class="settings-control"><input type="checkbox" data-setting="enableTrashBin"></div></div>
-
           <h3 class="settings-category-title">Today (Now Island)</h3>
           <div class="settings-item"><div class="settings-item-info"><strong>Daily Quote</strong><span>One quote a day, a new one each time the island opens, or none</span></div><div class="settings-control"><select data-setting="todayQuote"><option>Daily</option><option>Each open</option><option>Off</option></select></div></div>
           <div class="settings-item"><div class="settings-item-info"><strong>Quote Set</strong><span>Developer and Motivational come with the app. Mine is your own lines below plus the quotes you save with the heart</span></div><div class="settings-control"><select data-setting="todayQuoteSet"><option>Developer</option><option>Motivational</option><option>Mine</option></select></div></div>
@@ -1277,7 +1282,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         <div class="settings-content-section" id="set-notebook" data-section-label="Notebook">
           <h3 class="settings-category-title">Notebook Environment</h3>
-          <div class="settings-item"><div class="settings-item-info"><strong>Auto-Install Packages</strong><span>Automatically pip-install modules on execution</span></div><div class="settings-control"><input type="checkbox" data-setting="nbAutoInstall"></div></div>
+          <div class="settings-item"><div class="settings-item-info"><strong>Auto-Install Python Packages (Notebook)</strong><span>Automatically pip-install modules on execution</span></div><div class="settings-control"><input type="checkbox" data-setting="nbAutoInstall"></div></div>
           <div class="settings-item"><div class="settings-item-info"><strong>Clear on Restart</strong><span>Clear all cell outputs when kernel is restarted</span></div><div class="settings-control"><input type="checkbox" data-setting="nbClearOnRestart"></div></div>
           <div class="settings-item"><div class="settings-item-info"><strong>Confirm Cell Deletion</strong><span>Show a prompt before deleting a cell</span></div><div class="settings-control"><input type="checkbox" data-setting="nbConfirmDelete"></div></div>
           <div class="settings-item"><div class="settings-item-info"><strong>Plot Background</strong><span>Default background color for rendered plots</span></div><div class="settings-control"><select data-setting="nbPlotBackground"><option>White</option><option>Transparent</option></select></div></div>
@@ -1302,7 +1307,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <h3 class="settings-category-title">Console Preferences</h3>
           <div class="settings-item"><div class="settings-item-info"><strong>Auto Clear Console</strong><span>Clear the REPL entirely before executing new commands</span></div><div class="settings-control"><input type="checkbox" data-setting="consoleAutoClear"></div></div>
           <div class="settings-item"><div class="settings-item-info"><strong>Show Timestamps</strong><span>Display the timestamp of when each command ran</span></div><div class="settings-control"><input type="checkbox" data-setting="consoleShowTimestamps"></div></div>
-          <div class="settings-item"><div class="settings-item-info"><strong>Auto Install Packages</strong><span>Automatically install missing modules inside REPL environments</span></div><div class="settings-control"><input type="checkbox" data-setting="consoleAutoInstall"></div></div>
+          <div class="settings-item"><div class="settings-item-info"><strong>Auto-Install Python Packages (Console)</strong><span>Automatically install missing modules inside REPL environments</span></div><div class="settings-control"><input type="checkbox" data-setting="consoleAutoInstall"></div></div>
           <div class="settings-item"><div class="settings-item-info"><strong>History Limit</strong><span>Maximum number of commands to store in history navigation</span></div><div class="settings-control"><input type="number" data-setting="consoleMaxHistory" style="width: 80px;"></div></div>
 
           <h3 class="settings-category-title">Console Typography</h3>
@@ -1320,7 +1325,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="settings-item"><div class="settings-item-info"><strong>Input Command Color</strong><span>Color of the text while typing new commands</span></div><div class="settings-control"><input type="color" data-setting="termCmdColor"></div></div>
           <div class="settings-item"><div class="settings-item-info"><strong>Prompt Username Color</strong><span>Color of the username and path inside the input line</span></div><div class="settings-control"><input type="color" data-setting="termPromptColor"></div></div>
           <div class="settings-item"><div class="settings-item-info"><strong>History Limit</strong><span>Maximum number of standard executed bash commands retained for scrolling</span></div><div class="settings-control"><input type="number" data-setting="termHistorySize" style="width: 80px;"></div></div>
-          <div class="settings-item"><div class="settings-item-info"><strong>Auto-Install Python Packages</strong><span>When the Terminal or a Task runs Python, install the modules it imports. The pip command and !pip install lines always work</span></div><div class="settings-control"><input type="checkbox" data-setting="terminalAutoInstall"></div></div>
+          <div class="settings-item"><div class="settings-item-info"><strong>Auto-Install Python Packages (Terminal and Tasks)</strong><span>When the Terminal or a Task runs Python, install the modules it imports. The pip command and !pip install lines always work</span></div><div class="settings-control"><input type="checkbox" data-setting="terminalAutoInstall"></div></div>
         </div>
 
         <div class="settings-content-section" id="set-editor" data-section-label="Editor">
@@ -1391,7 +1396,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         <div class="settings-content-section" id="set-accessibility" data-section-label="Accessibility">
           <div class="settings-item"><div class="settings-item-info"><strong>Screen reader mode</strong><span>For the code editor. When on, press Ctrl+M so Tab leaves the editor</span></div><div class="settings-control"><select data-setting="screenReaderMode"><option>Auto</option><option>On</option><option>Off</option></select></div></div>
-          <div class="settings-item"><div class="settings-item-info"><strong>Reduce motion</strong><span>Turn down animations</span></div><div class="settings-control"><select data-setting="reduceMotion"><option>System</option><option>On</option><option>Off</option></select></div></div>
+          <div class="settings-item"><div class="settings-item-info"><strong>Reduce motion</strong><span>Turn down animations. On also stops smooth scrolling and saves some battery</span></div><div class="settings-control"><select data-setting="reduceMotion"><option>System</option><option>On</option><option>Off</option></select></div></div>
           <div class="settings-item"><div class="settings-item-info"><strong>Contrast</strong><span>Stronger borders and text</span></div><div class="settings-control"><select data-setting="contrastMode"><option>System</option><option>Standard</option><option>High</option></select></div></div>
           <div class="settings-item"><div class="settings-item-info"><strong>Focus ring</strong><span>The outline around the control you reach by keyboard. None hides it</span></div><div class="settings-control"><select data-setting="focusRing"><option>Standard</option><option>Strong</option><option>None</option></select></div></div>
           <div class="settings-item"><div class="settings-item-info"><strong>Announcements</strong><span>What screen readers are told about tasks and problems</span></div><div class="settings-control"><select data-setting="announcements"><option>Standard</option><option>Verbose</option><option>Errors only</option></select></div></div>
@@ -1421,10 +1426,10 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
 
         <div class="settings-content-section" id="set-application" data-section-label="Application">
-          <h3 class="settings-category-title">Performance</h3>
-          <div class="settings-item"><div class="settings-item-info"><strong>Performance Mode</strong><span>Disables all UI animations to conserve battery and CPU</span></div><div class="settings-control"><input type="checkbox" data-setting="performanceMode"></div></div>
 
           <h3 class="settings-category-title">Data Privacy</h3>
+          <div class="settings-item"><div class="settings-item-info"><strong>Enable Trash Bin</strong><span>Move deleted items to recycle bin</span></div><div class="settings-control"><input type="checkbox" data-setting="enableTrashBin"></div></div>
+
           <div class="settings-item"><div class="settings-item-info"><strong>Clear Trash on Exit</strong><span>Automatically empty the recycle bin when closing the app</span></div><div class="settings-control"><input type="checkbox" data-setting="clearTrashOnExit"></div></div>
           <div class="settings-item"><div class="settings-item-info"><strong>Keep Trash for (days)</strong><span>Deleted items older than this are removed from the Trash Bin. It also keeps at most 100 items and 100 MB, dropping the oldest deleted folder first.</span></div><div class="settings-control"><input type="number" data-setting="trashRetentionDays" min="1" max="365" style="width: 80px;"></div></div>
 
@@ -1438,6 +1443,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="settings-item"><div class="settings-item-info"><strong>Clear UI State Cache</strong><span>Resets layout, sidebar, and tab states for the active window/profile.</span></div><div class="settings-control"><button class="settings-danger-btn" id="btnClearUIState" style="color: var(--text-main); background: var(--bg-panel); border-color: var(--border-color);">Clear Cache</button></div></div>
 
           <h3 class="settings-category-title">System Actions</h3>
+          <div class="settings-item"><div class="settings-item-info"><strong>Reset Layout</strong><span>Put the activity bar and menu back to their defaults. Your data is not touched.</span></div><div class="settings-control"><button class="btn-cancel" type="button" data-layout-reset>Reset Layout</button></div></div>
           <div class="settings-item"><div class="settings-item-info"><strong>Reset Settings</strong><span>Revert all preferences to default. (Does not affect other windows with profile).</span></div><div class="settings-control"><button class="settings-danger-btn" id="btnResetSettings">Reset Settings</button></div></div>
           <div class="settings-item"><div class="settings-item-info"><strong>Reset this profile</strong><span>Wipe this profile's local files, databases, workspaces, and the storage its Live Preview pages created. (Does not affect other windows with profiles, the device key, or downloaded libraries. To remove everything CodeMini keeps in this browser, see Settings &gt; Storage.)</span></div><div class="settings-control"><button class="settings-danger-btn" id="btnFactoryReset">Reset this profile</button></div></div>
         </div>

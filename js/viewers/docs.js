@@ -1427,7 +1427,7 @@ function _docInitFindReplace(pane, contentEl, tabEl) {
         sel.removeAllRanges();
         sel.addRange(range);
         const container = range.startContainer.nodeType === Node.TEXT_NODE ? range.startContainer.parentElement : range.startContainer;
-        if (container && container.scrollIntoView) container.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        if (container && container.scrollIntoView) container.scrollIntoView({ block: 'center', behavior: window.CodeMiniMotionReduced?.() ? 'auto' : 'smooth' });
         searchFrom = idx + needle.length;
         statusEl.textContent = wrapped ? 'Wrapped to top' : 'Found';
     }

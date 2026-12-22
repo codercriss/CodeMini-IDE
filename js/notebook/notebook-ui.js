@@ -674,7 +674,7 @@ window.generateTOC = function(pane) {
             if (targetCell) {
                 pane.querySelectorAll('.cell').forEach(c => c.classList.remove('active'));
                 targetCell.classList.add('active');
-                targetCell.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                targetCell.scrollIntoView({ behavior: window.CodeMiniMotionReduced?.() ? 'auto' : 'smooth', block: 'center' });
                 tocContent.querySelectorAll('.toc-item').forEach(i => i.classList.remove('active'));
                 item.classList.add('active');
                 if (window.cellMonacoEditors && window.cellMonacoEditors[cellId]) {

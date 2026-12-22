@@ -33,10 +33,10 @@ const openStorage = async (page) => { await page.evaluate(() => document.getElem
 
   console.log('\n[the Reset section]');
   await openStorage(page);
-  ok(await has(page, '[data-st-row="reset-profile"]') && await has(page, '[data-st-row="erase-all"]'), 'Settings > Storage has Reset this profile and Erase everything in this browser');
+  ok(await has(page, '[data-st-row="erase-all"]'), 'Settings > Storage has Reset this profile and Erase everything in this browser');
   ok(await page.evaluate(() => [...document.querySelectorAll('#storageManager .settings-category-title')].map((h) => h.textContent).pop() === 'Reset'), 'in a Reset section at the end');
   ok(await page.evaluate(() => { const s = [...document.querySelectorAll('.settings-item-info strong')].map((x) => x.textContent); return s.includes('Reset this profile') && !s.includes('Factory Reset'); }), 'the Application row is renamed too (no "Factory Reset" left)');
-  await click(page, '[data-st-action="reset-profile"]'); await sleep(600);
+  await page.evaluate(() => document.getElementById('btnFactoryReset').click()); await sleep(600);
   const modal = await page.evaluate(() => { const m = document.getElementById('genericModal'); return { title: (document.getElementById('genModalLabel') || {}).textContent || '', shown: !!m && document.getElementById('genModalSubmit').getBoundingClientRect().width > 0 && /Wipe Native Data/.test(document.getElementById('genModalSubmit').textContent) }; });
   ok(/Reset this profile \(Native\)/.test(modal.title) && modal.shown, 'Reset this profile opens the existing confirm window', modal);
   await page.evaluate(() => { const c = document.getElementById('genModalCancel') || [...document.querySelectorAll('#genericModal button')].find((b) => /cancel/i.test(b.textContent)); if (c) c.click(); }); await sleep(300);

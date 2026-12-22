@@ -104,14 +104,14 @@ const ok = (c, n, x) => { c ? (pass++, console.log('  PASS', n)) : (fail++, cons
   await page.keyboard.press('Control+P'); await sleep(300); await type('>zen');
   // Fuzzy matching is the point of the palette: letters in order across a name match ("Initialize .codemini" has z, e, n in that order). So the claim is
   // that the command named Zen is the best match, first and selected, and that commands without those letters in order are not listed.
-  r = await rows(); ok(r.length >= 1 && r[0].label === 'Toggle Zen Mode' && r[0].sel === true && !r.some(x => /^(Format Code|Close Active Tab|Open Settings)/.test(x.label)), '">zen" puts the matching command first and selected, and lists no command without those letters in order', r);
+  r = await rows(); ok(r.length >= 1 && r[0].label === 'Toggle Zen Mode' && r[0].sel === true && !r.some(x => /^(Format Document|Close Tab|Open Settings)/.test(x.label)), '">zen" puts the matching command first and selected, and lists no command without those letters in order', r);
   ok(await ev(() => document.querySelector('.qo-hint-chip.active').textContent === '>commands'), 'the hint row marks command mode');
   await page.keyboard.press('Enter'); await sleep(300);
   ok(await ev(() => document.body.classList.contains('zen-mode')), 'Enter runs it');
   await ev(() => document.body.classList.remove('zen-mode'));
   await page.keyboard.press('F1'); await sleep(400);
   ok((await isOpen()) && (await ev(() => document.querySelector('.top-center .search-bar input').value)) === '>', 'F1 opens it already in command mode');
-  r = await rows(); ok(r.length >= 8 && r.some(x => x.label === 'Format Code') && r.some(x => x.label === 'Split Editor'), 'all commands are listed', r.map(x => x.label));
+  r = await rows(); ok(r.length >= 8 && r.some(x => x.label === 'Format Document') && r.some(x => x.label === 'Split Editor'), 'all commands are listed', r.map(x => x.label));
   ok(await ev(() => [...document.querySelectorAll('#topSearchIsland .qo-kbd')].map(k => k.textContent).includes('Ctrl+B')), 'commands show their shortcuts');
   await reset();
 

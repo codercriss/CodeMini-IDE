@@ -207,6 +207,7 @@
     // Features add their own commands (Tasks adds one "Run Task: <label>" per task, which change with the workspace): a function that returns
     // [{ name, icon, run, keys? }] each time the list is built. One that throws is skipped, it must never empty the palette.
     const contributors = [];
+    api.commands = () => commandList();
     api.registerCommands = (fn) => { if (typeof fn === 'function') contributors.push(fn); };
     function contributedCommands() {
         const out = [];
@@ -220,15 +221,17 @@
             { name: 'Open Terminal', icon: 'ri-terminal-window-line', keys: keyOf('view.toggleTerminal'), run: click('terminalIconItem') },
             { name: 'Toggle Sidebar', icon: 'ri-layout-left-line', keys: keyOf('view.toggleSidebar'), run: click('folderIconItem') },
             { name: 'Search Across Files', icon: 'ri-search-line', keys: keyOf('view.searchFiles'), run: click('searchIconItem') },
+            { name: 'Extensions', icon: 'ri-plug-line', run: click('extensionIconItem') },
+            { name: 'Show Now Island', icon: 'ri-notification-3-line', run: () => { if (W.CodeMiniNowIsland) W.CodeMiniNowIsland.open(); } },
             { name: 'Settings', icon: 'ri-settings-6-line', run: click('settingsIconItem') },
             { name: 'Profile', icon: 'ri-user-4-line', run: click('profileIconItem') },
-            { name: 'Format Code', icon: 'ri-format-clear', keys: keyOf('editor.format'), run: () => {
+            { name: 'Format Document', icon: 'ri-format-clear', keys: keyOf('editor.format'), run: () => {
                 const ed = activeMonaco();
                 if (ed) { const a = ed.getAction('editor.action.formatDocument'); if (a) { a.run(); return; } }
                 document.querySelector('.tb-format')?.click(); document.querySelector('.jtb-format')?.click();
             } },
             { name: 'Split Editor', icon: 'ri-layout-column-line', run: click('splitLayoutBtn') },
-            { name: 'Close Active Tab', icon: 'ri-close-line', keys: keyOf('tab.close'), run: () => {
+            { name: 'Close Tab', icon: 'ri-close-line', keys: keyOf('tab.close'), run: () => {
                 const g = document.getElementById(W.activeGroupId || 'editorGroup1');
                 const t = g ? g.querySelector('.tab.active .tab-close') : null; if (t) t.click();
             } },
@@ -261,6 +264,8 @@
                 W.CodeMiniHistory.showForTab(tab);
             } }
         ];
+        const ids = W.CodeMiniCommands;
+        base.forEach((c) => { const id = ids && ids.idFor(c.name); if (id) { c.id = id; c.keys = keyOf(id) || c.keys; } });
         return base.concat(contributedCommands());
     }
 
