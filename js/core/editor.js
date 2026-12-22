@@ -965,6 +965,8 @@ function getFileIconHTML(filename) {
     const isDotFile = filename.startsWith('.') && parts.length === 2 && !parts[1];
     const ext = isDotFile ? filename.substring(1).toLowerCase() : (parts.length > 1 ? parts.pop().toLowerCase() : '');
     const exactName = filename.toLowerCase();
+    const kind = window.CodeMiniFileKinds?.kindOf(filename);
+    if (kind?.icon) return `<i class="${kind.icon} file-icon" style="color: var(--icon-gray);" title="${kind.label}"></i>`;
     const theme = (window.appSettings && window.appSettings.iconTheme) || 'Remix Icons';
     
     if (theme === 'Font Awesome') {
@@ -1705,9 +1707,7 @@ window.createNewTab = function(title, iconClass, isUnsaved = false, contentHTML 
     if (tabType === 'monaco' || tabType === 'monaco-cell') {
         const checkAndInitMonaco = () => {
             if (window.monaco && document.getElementById(editorId)) {
-                const ext = title.split('.').pop().toLowerCase();
-                const langMap = { 'js': 'javascript', 'jsx': 'javascript', 'ts': 'typescript', 'tsx': 'typescript', 'py': 'python', 'html': 'html', 'css': 'css', 'json': 'json', 'yaml': 'yaml', 'yml': 'yaml', 'xml': 'xml', 'md': 'markdown', 'java': 'java', 'cpp': 'cpp', 'c': 'c', 'sql': 'sql', 'php': 'php', 'rb': 'ruby', 'go': 'go', 'rs': 'rust', 'vue': 'vue', 'svelte': 'html', 'scss': 'scss', 'sass': 'scss', 'less': 'less' };
-                const editorLang = langMap[ext] || 'plaintext';
+                const editorLang = window.CodeMiniFileKinds.languageFor(title);
                 
                 const theme = (window.appSettings && typeof window.isThemeDark === 'function' && window.isThemeDark()) ? 'vs-dark' : 'vs-light';
 
@@ -1743,6 +1743,7 @@ window.createNewTab = function(title, iconClass, isUnsaved = false, contentHTML 
                     guides: { bracketPairs: window.appSettings ? window.appSettings.bracketPairs : true }
                 });
 
+                try { if (tabType === 'monaco' && window.CodeMiniEditorConfig) window.CodeMiniEditorConfig.attach(editor, tab.dataset.fileId); } catch (e) { /* formatting rules must never stop a file opening */ }
                 try { if (tabType === 'monaco' && window.CodeMiniConfig) window.CodeMiniConfig.attachEditor(editor, tab); } catch (e) { /* a schema must never break opening a file */ }
                 try { if (tabType === 'monaco' && window.CodeMiniHistory) window.CodeMiniHistory.noteOpened(tab, String(contentHTML || ''), editor); } catch (e) { /* history must never break opening */ }
                 let saveTimeout;
