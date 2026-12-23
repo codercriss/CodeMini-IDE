@@ -1456,11 +1456,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         <div class="settings-content-section" id="set-guard" data-section-label="CDM Guard">
           <h3 class="settings-category-title">Protection checks</h3>
-          <div class="settings-item"><div class="settings-item-info"><strong>Check protections</strong><span>Tests that CodeMini's own protections work in this browser. It only reads, and it is not an antivirus. Files and storage are not scanned yet.</span></div><div class="settings-control"><button class="st-btn" type="button" data-guard-run>Run checks</button></div></div>
+          <div class="settings-item"><div class="settings-item-info"><strong>Check protections</strong><span>Tests that CodeMini's own protections work in this browser. It only reads, and it is not an antivirus. Data health covers the open workspace; it also looks for a few risky signs in your files.</span></div><div class="settings-control"><button class="st-btn" type="button" data-guard-run>Run checks</button></div></div>
           <div id="guardHost"></div>
         </div>
 
         <div class="settings-content-section" id="set-security" data-section-label="Security">
+          <div class="settings-item"><div class="settings-item-info"><strong>CDM Guard</strong><span>Check that protections work and that your workspace is healthy.</span></div><div class="settings-control"><button class="st-btn" type="button" data-guard-open>Open CDM Guard</button></div></div>
           <h3 class="settings-category-title">Workspace Trust</h3>
           <div class="settings-item"><div class="settings-item-info"><strong>Workspace Trust</strong><span>Controls whether or not Workspace Trust is enabled within CodeMini. When disabled, all workspaces are trusted.</span></div><div class="settings-control"><input type="checkbox" data-setting="workspaceTrustEnabled"></div></div>
           <div class="settings-item" data-requires="workspaceTrustEnabled"><div class="settings-item-info"><strong>Workspace Trust Untrusted Files</strong><span>Controls how to handle opening untrusted files in a trusted workspace. This setting also applies to opening files in an empty window which is trusted via Workspace Trust Window.</span></div><div class="settings-control"><select data-setting="workspaceTrustUntrustedFiles"><option title="Ask before opening an untrusted file in a trusted workspace">Prompt</option><option title="Open untrusted files in the current workspace without asking">Open</option><option title="Open untrusted files in a separate window instead">New window</option></select></div></div>

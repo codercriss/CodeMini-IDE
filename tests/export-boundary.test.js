@@ -80,6 +80,6 @@ t('the storage-area exports in the spec\'s list (Agent Mini, Share) do not exist
   ['agent-mini', 'share'].forEach((x) => assert.ok(!fs.existsSync(path.join(root, 'js/core', x + '.js')), x + ' arrived: add it to the registry and to the never-exported list'));
 });
 t('Guard keeps no data yet, so it has nothing to export. Once it stores something (keyring, trusted sources), register it', () => {
-  assert.ok(!/localStorage|sessionStorage|indexedDB|safeSet/.test(read('js/core/guard.js')), 'Guard now stores data: add it to the registry and to the never-exported list');
+  assert.ok(!/(localStorage|sessionStorage)\.(get|set|remove)Item|indexedDB\.open|safeSet|readwrite/.test(read('js/core/guard.js')), 'Guard now stores data: add it to the registry and to the never-exported list');
 });
 console.log(n + ' export-boundary checks passed');

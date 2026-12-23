@@ -16,6 +16,10 @@ The app currently reports itself as v1.6.0 (Settings > About / Updates).
 - My Stacks (open, recently closed, recycle bin) shows the same file icons as the Explorer.
 
 ### Added
+- **Guard content screening, first part:** a few narrow signs (rules P3 to P6) in the open workspace, reported by file. The phone settings tab strip now scrolls to the chosen tab; Security tab links to CDM Guard.
+
+- **Guard data health:** storage space, unreachable or looping records, duplicate names and damaged notebooks or JSON in the open workspace. Reports only.
+
 - **CodeMini Guard, protection checks** (spec feature 25, first part): `js/core/guard.js` and Settings > CDM Guard. Read-only.
 
 - **Welcome page, phase 1** (spec feature 27): `js/core/welcome.js`; Start, Find your way (from the App Map), Shortcuts, setup at a glance and Help; opens once on first run, from the Workspace tab and the command palette.

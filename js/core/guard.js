@@ -55,6 +55,104 @@
         }]
     ];
 
+    // ---- data health: looks at the open workspace's records and names what is wrong. Nothing is changed. ----
+    const names = list => list.slice(0, 5).join(', ') + (list.length > 5 ? ` and ${list.length - 5} more` : '');
+
+    // VS Code style JSON allows comments and trailing commas, so those are not damage.
+    function parses(text) {
+        try { JSON.parse(text); return true; } catch (e) { /* try again without comments */ }
+        const bare = text.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m, str) => str || '')
+            .replace(/("(?:\\.|[^"\\])*")|,(?=\s*[}\]])/g, (m, str) => str || '');
+        try { JSON.parse(bare); return true; } catch (e) { return false; }
+    }
+
+    function inspect(records) {
+        const byId = new Map(records.map(r => [r.id, r]));
+        const parentOf = r => r.parentId || 'root';
+        const lost = [], looped = [], twice = [], broken = [], seen = new Set();
+        let skipped = 0;
+        records.forEach(r => {
+            const name = r.name || '(no name)';
+            if (!r.id || !r.name || !r.type || (parentOf(r) !== 'root' && !byId.has(r.parentId))) lost.push(name);
+            const walked = new Set([r.id]);
+            for (let p = byId.get(r.parentId); p; p = byId.get(p.parentId)) {
+                if (walked.has(p.id)) { looped.push(name); break; }
+                walked.add(p.id);
+            }
+            const spot = parentOf(r) + '/' + String(name).toLowerCase();
+            if (seen.has(spot)) twice.push(name);
+            seen.add(spot);
+            if (r.type !== 'file') return;
+            const lower = String(name).toLowerCase();
+            if (!/\.(json|ipynb)$/.test(lower)) return;
+            if (r.isLocked || r.encoding === 'base64') { skipped++; return; }
+            if (!String(r.content || '').trim()) return;
+            if (lower.endsWith('.json')) { if (!parses(r.content)) broken.push(name); return; }
+            try { if (!Array.isArray(JSON.parse(r.content).cells)) broken.push(name); } catch (e) { broken.push(name); }
+        });
+        const one = (title, list, good, bad) => list.length ? result('warning', title, `${bad}: ${names(list)}.`) : result('ok', title, good);
+        const files = one('Notebooks and JSON', broken, 'Every one that was read opens correctly.', 'Possibly damaged');
+        if (skipped && !broken.length) Object.assign(files, { state: 'unchecked', text: `${skipped} locked or binary file(s) were not read. The rest open correctly.` });
+        return [
+            one('File records', lost, 'Every file and folder can be reached.', 'Incomplete or unreachable'),
+            one('Folder loops', looped, 'No folder contains itself.', 'Inside a loop'),
+            one('Duplicate names', twice, 'No folder has two items with one name.', 'Same name twice in a folder'),
+            files
+        ];
+    }
+
+    // ---- content screening, first part: a few narrow signs, named with the rule in USAGE.md. A match is a reason to
+    // look, not proof; no match is not proof of safety. Files are read as text and never run.
+    const IMAGE = { png: 'iVBORw0KGgo', jpg: '/9j/', jpeg: '/9j/', gif: 'R0lGOD' };
+    const READS = /document\.cookie|localStorage|sessionStorage|indexedDB/;
+    const SENDS = /\bfetch\s*\(|XMLHttpRequest|sendBeacon|new\s+WebSocket/;
+    const MINER = /coinhive|cryptonight|coinimp|webminerpool/i;
+
+    function screen(records) {
+        const found = [];
+        let skipped = 0;
+        records.filter(r => r.type === 'file' && r.name).forEach(r => {
+            const lower = r.name.toLowerCase(), ext = lower.split('.').pop(), text = String(r.content || '');
+            const add = (rule, level, why) => found.push({ name: r.name, rule, level, why });
+            if (/\.(jpg|jpeg|png|gif|pdf|txt|docx?)\.(exe|scr|bat|cmd|js|vbs|html?)$/.test(lower)) add('P4', 'Suspicious', 'two extensions, so it can pass for another kind of file');
+            if (r.isLocked || text.length > 1000000) { skipped++; return; }
+            if (r.encoding === 'base64') {
+                const data = text.replace(/^data:[^,]*,/, '');
+                if (data.startsWith('TVqQ') || data.startsWith('f0VMRg')) add('P6', 'Notice', 'a native program, which CodeMini cannot run');
+                else if (IMAGE[ext] && data && !data.startsWith(IMAGE[ext])) add('P6', 'Notice', 'its content does not match the .' + ext + ' name');
+                return;
+            }
+            if (!/\.(m?js|cjs|jsx|tsx?|html?|py|sh|vue|svelte)$/.test(lower)) return;
+            if (MINER.test(text)) add('P5', 'Suspicious', 'mentions a known coin miner');
+            if (READS.test(text) && SENDS.test(text)) add('P3', 'Suspicious', 'reads browser storage or cookies and also sends data');
+        });
+        return { found, skipped };
+    }
+
+    async function health() {
+        const out = [];
+        try {
+            const { usage, quota } = await root.navigator.storage.estimate();
+            const share = Math.round(usage / quota * 100);
+            out.push(share >= 90 ? result('warning', 'Storage space', `${share}% of what the browser allows is used. Export important work.`)
+                : result('ok', 'Storage space', `${share}% of what the browser allows is used.`));
+        } catch (e) { out.push(result('unchecked', 'Storage space', 'This browser does not report it.')); }
+        try {
+            const records = await new Promise((resolve, reject) => {
+                const request = db.transaction('filesystem', 'readonly').objectStore('filesystem').getAll();
+                request.onsuccess = () => resolve(request.result || []);
+                request.onerror = () => reject(request.error);
+            });
+            out.push(...inspect(records));
+            const { found, skipped } = screen(records);
+            const unread = skipped ? ` ${skipped} locked or very large file(s) were not read.` : '';
+            if (!found.length) out.push(result(skipped ? 'unchecked' : 'ok', 'Content screening', 'No known risks found. This does not mean the files are safe.' + unread));
+            found.slice(0, 20).forEach(f => out.push(result(f.level === 'Notice' ? 'unchecked' : 'warning', f.name, `${f.level}, rule ${f.rule}: ${f.why}.`)));
+            if (found.length > 20) out.push(result('warning', 'More findings', `${found.length - 20} more files matched.` + unread));
+        } catch (e) { out.push(result('unchecked', 'Files', 'The open workspace could not be read.')); }
+        return out;
+    }
+
     async function run(checks) {
         const out = [];
         for (const [name, check] of checks || CHECKS) {
@@ -72,7 +170,7 @@
     }
 
     const api = freezeAtLoad({ run: () => run(), verdict });
-    if (typeof module !== 'undefined' && module.exports) { module.exports = { run, verdict }; return; }
+    if (typeof module !== 'undefined' && module.exports) { module.exports = { run, verdict, inspect, screen }; return; }
     Object.defineProperty(root, 'CodeMiniGuard', { value: api });
 
     const LOOK = { ok: ['ri-checkbox-circle-line', 'OK', '--text-success'], warning: ['ri-error-warning-line', 'Warning', '--warning-fg'],
@@ -84,7 +182,7 @@
         return el;
     }
     async function show() {
-        const results = await run();
+        const results = (await run()).concat(await health());
         const host = document.getElementById('guardHost');
         if (!host) return;
         host.textContent = '';
@@ -105,13 +203,18 @@
             host.appendChild(row);
         });
     }
+    // The phone tab strip scrolls with a hidden scrollbar, so bring the chosen tab into view.
+    const reveal = () => document.querySelector('.settings-tab.active')?.scrollIntoView({ block: 'nearest', inline: 'center' });
     document.addEventListener('click', e => {
+        if (e.target.closest('[data-guard-open]')) root.openSettingsTab?.('guard');
+        if (e.target.closest('.settings-tab')) setTimeout(reveal, 50);
         if (e.target.closest('[data-tab="guard"], [data-guard-run]')) setTimeout(show, 0);
     });
     root.addEventListener('load', () => {
         const open = root.openSettingsTab;
         if (typeof open === 'function') root.openSettingsTab = function (tab, ...rest) {
             const out = open.call(this, tab, ...rest);
+            setTimeout(reveal, 150);
             if (tab === 'guard') setTimeout(show, 100);
             return out;
         };
