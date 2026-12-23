@@ -77,7 +77,14 @@ t('every place that downloads a file is on the reviewed list, and the counts mat
   assert.deepStrictEqual(found, Object.fromEntries(Object.entries(DOWNLOADS).map(([k, v]) => [k, v[0]])), 'a download appeared or went away: review what it may contain, then update this list');
 });
 t('the storage-area exports in the spec\'s list (Agent Mini, Share) do not exist yet, so nothing of theirs can be exported', () => {
-  ['agent-mini', 'share'].forEach((x) => assert.ok(!fs.existsSync(path.join(root, 'js/core', x + '.js')), x + ' arrived: add it to the registry and to the never-exported list'));
+  ['agent-mini'].forEach((x) => assert.ok(!fs.existsSync(path.join(root, 'js/core', x + '.js')), x + ' arrived: add it to the registry and to the never-exported list'));
+});
+t('Share keeps no data yet, and locked items never enter a package', () => {
+  assert.ok(!/localStorage|sessionStorage|indexedDB|safeSet/.test(read('js/core/share.js')), 'Share now stores data: register it and add it to the never-exported list');
+  const made = require(path.join(root, 'js/core/share.js')).plan([
+    { id: 'd', parentId: 'root', name: 'vault', type: 'folder', isLocked: true },
+    { id: 'f', parentId: 'd', name: 'key.txt', type: 'file', content: 'x' }], ['f']);
+  assert.strictEqual(made.items.length, 0, 'a file inside a locked folder is not sent even when chosen itself');
 });
 t('Guard keeps no data yet, so it has nothing to export. Once it stores something (keyring, trusted sources), register it', () => {
   assert.ok(!/(localStorage|sessionStorage)\.(get|set|remove)Item|indexedDB\.open|safeSet|readwrite/.test(read('js/core/guard.js')), 'Guard now stores data: add it to the registry and to the never-exported list');

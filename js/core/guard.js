@@ -129,6 +129,55 @@
         return { found, skipped };
     }
 
+    // ---- arrival warnings: after upload, import, clone or pull, screen only what is new or changed. ----
+    const changedSince = (before, after) => {
+        const old = new Map(before.map(r => [r.id, r.content]));
+        return after.filter(r => !old.has(r.id) || old.get(r.id) !== r.content);
+    };
+    const readAll = database => new Promise(resolve => {
+        try {
+            const request = database.transaction('filesystem', 'readonly').objectStore('filesystem').getAll();
+            request.onsuccess = () => resolve(request.result || []);
+            request.onerror = () => resolve(null);
+        } catch (e) { resolve(null); }
+    });
+
+    // The work is started at once: a drop's items can only be read inside the event. The read of the old
+    // records is queued first, so it still sees the workspace as it was.
+    function watch(database, work) {
+        const before = database ? readAll(database) : Promise.resolve(null);
+        const done = work();
+        Promise.resolve(done).catch(() => {}).then(() => new Promise(r => setTimeout(r, 500))).then(async () => {
+            const was = await before, now = was && await readAll(database);
+            if (now) warn(screen(changedSince(was, now)).found);
+        });
+        return done;
+    }
+
+    // Warns only. Nothing is blocked, changed or deleted.
+    function warn(found) {
+        if (!found.length || !root.document) return;
+        let box = document.getElementById('guardWarning');
+        if (!box) {
+            box = node('div', 'guard-warning');
+            box.id = 'guardWarning';
+            box.setAttribute('role', 'alert');
+            document.body.appendChild(box);
+        }
+        box.textContent = '';
+        box.appendChild(node('strong', '', 'CDM Guard: take a look before running these'));
+        found.slice(0, 4).forEach(f => box.appendChild(node('div', '', `${f.name}: ${f.why} (${f.level}, rule ${f.rule})`)));
+        if (found.length > 4) box.appendChild(node('div', '', `and ${found.length - 4} more`));
+        const button = (text, run) => {
+            const b = node('button', 'st-btn', text);
+            b.type = 'button';
+            b.addEventListener('click', () => { box.remove(); if (run) run(); });
+            box.appendChild(b);
+        };
+        button('Open CDM Guard', () => root.openSettingsTab?.('guard'));
+        button('Dismiss');
+    }
+
     async function health() {
         const out = [];
         try {
@@ -153,6 +202,31 @@
         return out;
     }
 
+    // ---- file integrity: the cached app files against the list made at release (tools/make-integrity.js).
+    // It catches damaged or half-updated files. It cannot stop someone who can also replace the list.
+    const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('');
+    async function integrity(env) {
+        const name = 'App files';
+        const { fetch: get, caches: store } = env || root;
+        let manifest;
+        try {
+            const response = await get('/integrity.json', { cache: 'no-store' });
+            if (!response.ok) throw new Error('missing');
+            manifest = await response.json();
+        } catch (e) { return result('unchecked', name, 'No release list (integrity.json) was found, so the files were not compared.'); }
+        if (!store || !(await store.has(manifest.version))) return result('unchecked', name, 'This release is not cached yet. Reload once, then check again.');
+        const cache = await store.open(manifest.version);
+        const changed = [], missing = [];
+        for (const [url, hash] of Object.entries(manifest.files)) {
+            const hit = await cache.match(url);
+            if (!hit) missing.push(url);
+            else if (hex(await (env?.subtle || subtle).digest('SHA-256', await hit.arrayBuffer())) !== hash) changed.push(url);
+        }
+        if (changed.length) return result('critical', name, `Different from the release: ${names(changed)}.`);
+        if (missing.length) return result('warning', name, `Not cached, so offline use may fail: ${names(missing)}.`);
+        return result('ok', name, `${Object.keys(manifest.files).length} cached files match the release list.`);
+    }
+
     async function run(checks) {
         const out = [];
         for (const [name, check] of checks || CHECKS) {
@@ -170,7 +244,7 @@
     }
 
     const api = freezeAtLoad({ run: () => run(), verdict });
-    if (typeof module !== 'undefined' && module.exports) { module.exports = { run, verdict, inspect, screen }; return; }
+    if (typeof module !== 'undefined' && module.exports) { module.exports = { run, verdict, inspect, screen, changedSince, integrity }; return; }
     Object.defineProperty(root, 'CodeMiniGuard', { value: api });
 
     const LOOK = { ok: ['ri-checkbox-circle-line', 'OK', '--text-success'], warning: ['ri-error-warning-line', 'Warning', '--warning-fg'],
@@ -182,11 +256,12 @@
         return el;
     }
     async function show() {
-        const results = (await run()).concat(await health());
+        const files = await integrity().catch(() => result('unchecked', 'App files', 'This check could not run.'));
+        const results = (await run()).concat(files, await health());
         const host = document.getElementById('guardHost');
         if (!host) return;
         host.textContent = '';
-        const head = node('p', '', `${verdict(results)} (checked ${new Date().toLocaleTimeString()})`);
+        const head = node('p', 'guard-verdict', `${verdict(results)} (checked ${new Date().toLocaleTimeString()})`);
         head.setAttribute('role', 'status');
         host.appendChild(head);
         results.forEach(r => {
@@ -211,6 +286,16 @@
         if (e.target.closest('[data-tab="guard"], [data-guard-run]')) setTimeout(show, 0);
     });
     root.addEventListener('load', () => {
+        // Upload, drop (JSON import goes through both) and everything Git writes into the workspace.
+        [['processFileList', () => db], ['handleDropItems', () => db], ['gitApplyTree', args => args[0]]].forEach(([name, database]) => {
+            const original = root[name];
+            if (typeof original !== 'function') return;
+            root[name] = function (...args) {
+                let target = null;
+                try { target = database(args); } catch (e) { /* no workspace yet */ }
+                return watch(target, () => original.apply(this, args));
+            };
+        });
         const open = root.openSettingsTab;
         if (typeof open === 'function') root.openSettingsTab = function (tab, ...rest) {
             const out = open.call(this, tab, ...rest);

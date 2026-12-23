@@ -16,6 +16,12 @@ The app currently reports itself as v1.6.0 (Settings > About / Updates).
 - My Stacks (open, recently closed, recycle bin) shows the same file icons as the Explorer.
 
 ### Added
+- **CodeMini Share, Send** (spec feature 24, first slice): Explorer > Share... and "Share: Send Files" make a `.cmpack` with a manifest and SHA-256 per file; locked items are never sent, likely secrets are unticked, notebook outputs are left out by default.
+
+- **Guard file integrity:** run `node tools/make-integrity.js` before publishing; Guard compares the cached files with `integrity.json`. Verdict line spacing fixed.
+
+- **Guard arrival warnings:** after upload, drop and Git changes to the workspace, new or changed files are screened and a dismissible warning names the reason and rule. Nothing is blocked.
+
 - **Guard content screening, first part:** a few narrow signs (rules P3 to P6) in the open workspace, reported by file. The phone settings tab strip now scrolls to the chosen tab; Security tab links to CDM Guard.
 
 - **Guard data health:** storage space, unreachable or looping records, duplicate names and damaged notebooks or JSON in the open workspace. Reports only.

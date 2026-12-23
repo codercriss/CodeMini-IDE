@@ -23,5 +23,18 @@ const { run, verdict, inspect, screen } = require('../js/core/guard.js');
     assert.deepStrictEqual(rules([file('a', 'root', 'pic.png', 'TVqQAAAA', { encoding: 'base64' })]), ['P6']);
     assert.deepStrictEqual(rules([file('a', 'root', 'photo.jpg.exe', '')]), ['P4']);
     assert.strictEqual(screen([file('a', 'root', 'x.js', '', { isLocked: true })]).skipped, 1);
+    const { changedSince } = require('../js/core/guard.js');
+    assert.deepStrictEqual(changedSince([file('a', 'root', 'a', '1'), file('b', 'root', 'b', '2')], [file('a', 'root', 'a', '1'), file('b', 'root', 'b', '3'), file('c', 'root', 'c', '')]).map(r => r.id), ['b', 'c']);
+    const { integrity } = require('../js/core/guard.js');
+    const { webcrypto, createHash } = require('crypto');
+    const env = (body, list) => ({
+        subtle: webcrypto.subtle,
+        fetch: async () => ({ ok: !!list, json: async () => list }),
+        caches: { has: async () => true, open: async () => ({ match: async () => ({ arrayBuffer: async () => new TextEncoder().encode(body) }) }) }
+    });
+    const list = { version: 'v', files: { '/a.js': createHash('sha256').update('good').digest('hex') } };
+    assert.strictEqual((await integrity(env('good', list))).state, 'ok');
+    assert.strictEqual((await integrity(env('evil', list))).state, 'critical');
+    assert.strictEqual((await integrity(env('good', null))).state, 'unchecked', 'no list is never OK');
     console.log('guard checks passed');
 })().catch(e => { console.error(e); process.exit(1); });

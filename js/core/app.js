@@ -1626,6 +1626,7 @@ function showContextMenu(e, file) {
     // which is what this recorded before: Paste then mistook items from a workspace for ones from the root.
     addOption('ri-scissors-cut-line', 'Cut', () => { window.workspaceClipboardRegistry[activeWinId] = { action: 'cut', files: targets, sourceDb: db.name }; });
     addOption('ri-file-copy-line', 'Copy', () => { window.workspaceClipboardRegistry[activeWinId] = { action: 'copy', files: targets, sourceDb: db.name }; });
+    if (window.CodeMiniShare) addOption('ri-share-forward-line', 'Share...', () => window.CodeMiniShare.open(targets));
     // Compare (js/core/diff-editor.js): Select for Compare on one file, then Compare with Selected on another.
     if (!isMulti && window.CodeMiniDiff) window.CodeMiniDiff.explorerOptions(file).forEach(o => addOption(o.icon, o.text, o.handler));
     // Local History (js/core/file-history.js): the Timeline section lists this file's saved versions.
