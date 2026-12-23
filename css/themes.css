@@ -588,6 +588,8 @@
 /* Mini Preview: the source pill, the touch pill and the resize handle (all already pill-shaped or buttons; listed so they stay pills if they grow) */
 /* Offline and Packages: the version pill and the 2px lines are pills; the drill-in's search is a bottom line, not a box, so it keeps square ends */
 /* Extensions sidebar: the kind pill, the switch and its knob are pills; the search is a flat underline; the Install menu is a card */
+/* Share sidebar: the verdict pill is a pill */
+[data-theme-pack^="codemini-premium"] .share-pill,
 [data-theme-pack^="codemini-premium"] .ext-pill,
 [data-theme-pack^="codemini-premium"] .ext-switch,
 [data-theme-pack^="codemini-premium"] .ext-switch-knob,
@@ -691,6 +693,7 @@
   border-radius: 8px !important;
 }
 [data-theme-pack^="codemini-premium"] .rel-card,
+[data-theme-pack^="codemini-premium"] .share-drop,
 /* Mini Preview's framed preview area: a card-like block (it clips the page, so the page's corners follow) */
 [data-theme-pack^="codemini-premium"] .mp-stage {
   border-radius: 14px !important;
@@ -1494,3 +1497,6 @@
     --control-border: #97814c;
     --focus-ring: #a8761f;
 }
+
+/* Share's tabs are buttons; keep them square like Source Control's. */
+[data-theme-pack^="codemini-premium"] #shareSidebar .sb-tab { border-radius: 0 !important; }

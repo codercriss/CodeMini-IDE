@@ -5808,35 +5808,79 @@ button, [role="button"] {
 }
 
 /* CodeMini Share (spec 24). */
-.share-body { padding: 0 12px 16px; overflow-y: auto; flex: 1; font-size: 12px; color: var(--text-main); }
-.share-body .sb-section-header { margin: 10px -12px 4px; display: flex; gap: 6px; }
-.share-row { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; }
-.share-name { flex: 1; min-width: 0; }
-.share-name em { display: block; font-style: normal; }
-.share-warn, .share-warn em { color: var(--warning-fg); }
-.share-size, .share-note { color: var(--text-muted); }
-.share-pill { display: inline-block; border: 1px solid currentColor; border-radius: 10px; padding: 1px 8px; }
-.share-drop { display: block; border: 1px dashed var(--control-border); border-radius: 6px; padding: 12px; margin-top: 10px; text-align: center; }
-.share-drop input { display: block; max-width: 100%; margin-top: 8px; }
-.share-select { width: 100%; }
-.share-main { width: 100%; margin-top: 8px; }
-.share-main:disabled { opacity: 0.5; }
-.share-link { background: none; border: 0; color: var(--text-accent); padding: 4px 12px 4px 0; cursor: pointer; }
-
+/* Share follows Source Control: values copied from its .git-* rules (not reused, per the shared-patterns spec). */
 #shareSidebar { overflow-x: hidden; }
-#shareSidebar .share-body, #shareSidebar .share-body * { white-space: normal; overflow-wrap: anywhere; box-sizing: border-box; }
-#shareSidebar .share-body { min-width: 0; width: 100%; max-width: calc(100vw - 48px); }
 #shareSidebar .sb-tools { opacity: 1; visibility: visible; }
 #shareSidebar .sb-tab { border-width: 0 0 2px; background: none; font-family: inherit; }
 #shareSidebar .sb-tab:not(.active) { border-bottom-color: transparent; }
-#shareSidebar .btn-submit { border: 0; border-radius: 6px; padding: 9px 12px; font-family: inherit; cursor: pointer; }
-
-#shareSidebar .share-password[hidden] { display: none; }
-#shareSidebar .share-password input { margin-top: 6px; }
-
-#shareSidebar .share-entry em { font-size: 10px; }
-#shareSidebar .share-entry-actions { display: flex; gap: 8px; }
-@media (hover: hover) {
-    #shareSidebar .share-entry-actions { visibility: hidden; }
-    #shareSidebar .share-entry:hover .share-entry-actions, #shareSidebar .share-entry:focus-within .share-entry-actions { visibility: visible; }
+.share-body { min-height: 0; min-width: 0; width: 100%; white-space: normal; font-size: 12px; color: var(--text-main); }
+.share-body * { box-sizing: border-box; }
+.share-body p { margin: 0; }
+.share-body [hidden] { display: none !important; }
+.share-commit { padding: 12px 15px; border-bottom: 1px solid var(--border-color); }
+.share-commit > * + *, .share-fields > * + * { margin-top: 8px; }
+.share-commit > p:empty { display: none; }
+.share-note { padding: 0 15px 6px; font-size: 10px; line-height: 1.6; color: var(--text-muted); }
+.share-hint { padding: 0 15px; font-size: 10px; line-height: 1.6; color: var(--text-muted); }
+.share-pad { padding-left: 15px; padding-right: 15px; }
+.share-check-row { display: flex; align-items: center; gap: 7px; font-size: 12px; padding-top: 4px; padding-bottom: 4px; cursor: pointer; }
+.share-check { flex: none; margin: 0; accent-color: var(--accent-blue); }
+.share-check:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+.share-row { display: flex; align-items: flex-start; gap: 8px; padding: 5px 15px; }
+.share-row:hover { background: var(--bg-panel); }
+label.share-row { cursor: pointer; }
+.share-row > i, .share-row > .share-icon, .share-row > .share-check { flex: none; height: 18px; line-height: 18px; }
+.share-lead { font-size: 15px; color: var(--icon-gray); }
+.share-text { flex: 1; min-width: 0; }
+.share-text > span, .share-text > select, .share-text > details { display: block; }
+.share-text > .share-line { display: flex; align-items: baseline; gap: 8px; line-height: 18px; }
+.share-text > .share-line.under { display: block; }
+.share-name, .share-line .share-meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.share-name { font-size: 12px; min-width: 0; flex: 0 1 auto; }
+.share-line .share-meta { flex: 1 1 0; min-width: 0; }
+.share-meta, .share-reason, .share-anyway { font-size: 10px; line-height: 1.6; color: var(--text-muted); overflow-wrap: anywhere; }
+.share-reason, .share-anyway, .share-caution { color: var(--warning-fg); }
+.share-anyway { font-weight: 600; }
+.share-size { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 10px; line-height: 18px; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.share-caution-icon { color: var(--icon-yellow); }
+.share-row > .share-ok, .share-ok { color: var(--accent-new); }
+.share-bad { color: var(--color-danger); }
+.share-entry { padding-top: 8px; padding-bottom: 8px; border-bottom: 1px dashed var(--border-color); }
+.share-entry .share-name { font-weight: 500; }
+.share-field { display: block; width: 100%; min-width: 0; padding: 7px 9px; font: inherit; font-size: 12px; color: var(--text-main); background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 4px; }
+.share-field:focus { border-color: var(--accent-blue); }
+.share-text .share-field { margin-top: 4px; }
+.share-btn { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 8px; font: inherit; font-size: 12px; font-weight: 600; color: var(--text-on-accent, #fff); background: var(--accent-blue); border: 0; border-radius: 4px; cursor: pointer; }
+.share-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.share-link { padding: 0; font: inherit; font-size: 11px; font-weight: 600; color: var(--text-accent); background: none; border: 0; cursor: pointer; }
+.share-link:hover { text-decoration: underline; }
+.share-link.danger:hover { color: var(--danger-text); }
+.share-text > .share-actions, .share-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 3px; }
+.share-block { padding: 8px 15px; }
+.share-block > * + * { margin-top: 8px; }
+.share-foot { display: flex; align-items: center; gap: 12px; padding: 10px 15px; }
+.share-pill { display: inline-block; padding: 0 8px; font-size: 10px; line-height: 16px; font-weight: 600; border: 1px solid var(--accent-new); border-radius: 9px; }
+.share-pill.warn { color: var(--warning-fg); border-color: var(--icon-yellow); }
+.share-steps { list-style: none; padding: 0 0 6px; border-bottom: 2px solid var(--accent-blue); font-size: 11px; }
+.share-steps li { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.share-steps li.done i { color: var(--accent-new); }
+.share-steps li.running i { color: var(--accent-blue); animation: share-spin 1s linear infinite; }
+.share-steps li.failed i { color: var(--color-danger); }
+.share-steps li.idle { color: var(--text-muted); }
+@keyframes share-spin { to { transform: rotate(360deg); } }
+:root[data-a11y-motion="on"] .share-steps li.running i { animation: none; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-a11y-motion="off"]) .share-steps li.running i { animation: none; } }
+.share-drop { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 12px 15px; padding: 18px 12px; text-align: center; font-size: 12px; color: var(--text-muted); border: 1px dashed var(--control-border); border-radius: 4px; cursor: pointer; }
+.share-drop i { font-size: 24px; }
+.share-drop b { color: var(--text-accent); font-weight: 600; }
+.share-drop:hover, .share-drop.over, .share-drop:focus-within { background: var(--hover-blue); border-color: var(--accent-blue); }
+.share-file { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.share-hash summary { font-size: 10px; color: var(--text-muted); cursor: pointer; }
+.share-hash code { font-family: var(--font-mono); font-size: 10px; overflow-wrap: anywhere; }
+/* Empty states, as Source Control writes them */
+.share-empty { padding: 8px 15px; font-size: 12px; font-style: italic; color: var(--text-muted); }
+.share-empty > i { display: none; }
+@media (hover: hover) and (min-width: 768px) {
+    .share-entry .share-actions { visibility: hidden; }
+    .share-entry:hover .share-actions, .share-entry:focus-within .share-actions { visibility: visible; }
 }
