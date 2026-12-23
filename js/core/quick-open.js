@@ -222,7 +222,7 @@
             { name: 'Toggle Sidebar', icon: 'ri-layout-left-line', keys: keyOf('view.toggleSidebar'), run: click('folderIconItem') },
             { name: 'Search Across Files', icon: 'ri-search-line', keys: keyOf('view.searchFiles'), run: click('searchIconItem') },
             { name: 'Welcome: Open', icon: 'ri-compass-3-line', run: () => { if (W.CodeMiniWelcome) W.CodeMiniWelcome.open(); } },
-            { name: 'Share: Send Files', icon: 'ri-share-forward-line', run: () => { if (W.CodeMiniShare) W.CodeMiniShare.open(); } },
+            { name: 'Share...', icon: 'ri-share-forward-line', run: () => { if (W.CodeMiniShare) W.CodeMiniShare.open(); } },
             { name: 'Extensions', icon: 'ri-plug-line', run: click('extensionIconItem') },
             { name: 'Show Now Island', icon: 'ri-notification-3-line', run: () => { if (W.CodeMiniNowIsland) W.CodeMiniNowIsland.open(); } },
             { name: 'Settings', icon: 'ri-settings-6-line', run: click('settingsIconItem') },

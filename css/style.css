@@ -5808,11 +5808,35 @@ button, [role="button"] {
 }
 
 /* CodeMini Share (spec 24). */
-.share-veil { position: fixed; inset: 0; z-index: 99990; background: rgba(0, 0, 0, 0.4); display: flex; align-items: center; justify-content: center; padding: 16px; }
-.share-box { background: var(--bg-white); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 10px; width: 100%; max-width: 460px; max-height: 100%; overflow-y: auto; padding: 16px; font-size: 13px; }
-.share-box h3 { margin: 0; font-size: 15px; }
-.share-list { max-height: 40vh; overflow-y: auto; border-block: 1px solid var(--border-color); }
-.share-row { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; overflow-wrap: anywhere; }
-.share-row em { display: block; color: var(--warning-fg); font-style: normal; font-size: 12px; }
-.share-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.share-actions button:disabled { opacity: 0.5; }
+.share-body { padding: 0 12px 16px; overflow-y: auto; flex: 1; font-size: 12px; color: var(--text-main); }
+.share-body .sb-section-header { margin: 10px -12px 4px; display: flex; gap: 6px; }
+.share-row { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; }
+.share-name { flex: 1; min-width: 0; }
+.share-name em { display: block; font-style: normal; }
+.share-warn, .share-warn em { color: var(--warning-fg); }
+.share-size, .share-note { color: var(--text-muted); }
+.share-pill { display: inline-block; border: 1px solid currentColor; border-radius: 10px; padding: 1px 8px; }
+.share-drop { display: block; border: 1px dashed var(--control-border); border-radius: 6px; padding: 12px; margin-top: 10px; text-align: center; }
+.share-drop input { display: block; max-width: 100%; margin-top: 8px; }
+.share-select { width: 100%; }
+.share-main { width: 100%; margin-top: 8px; }
+.share-main:disabled { opacity: 0.5; }
+.share-link { background: none; border: 0; color: var(--text-accent); padding: 4px 12px 4px 0; cursor: pointer; }
+
+#shareSidebar { overflow-x: hidden; }
+#shareSidebar .share-body, #shareSidebar .share-body * { white-space: normal; overflow-wrap: anywhere; box-sizing: border-box; }
+#shareSidebar .share-body { min-width: 0; width: 100%; max-width: calc(100vw - 48px); }
+#shareSidebar .sb-tools { opacity: 1; visibility: visible; }
+#shareSidebar .sb-tab { border-width: 0 0 2px; background: none; font-family: inherit; }
+#shareSidebar .sb-tab:not(.active) { border-bottom-color: transparent; }
+#shareSidebar .btn-submit { border: 0; border-radius: 6px; padding: 9px 12px; font-family: inherit; cursor: pointer; }
+
+#shareSidebar .share-password[hidden] { display: none; }
+#shareSidebar .share-password input { margin-top: 6px; }
+
+#shareSidebar .share-entry em { font-size: 10px; }
+#shareSidebar .share-entry-actions { display: flex; gap: 8px; }
+@media (hover: hover) {
+    #shareSidebar .share-entry-actions { visibility: hidden; }
+    #shareSidebar .share-entry:hover .share-entry-actions, #shareSidebar .share-entry:focus-within .share-entry-actions { visibility: visible; }
+}

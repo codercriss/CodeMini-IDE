@@ -16,6 +16,14 @@ The app currently reports itself as v1.6.0 (Settings > About / Updates).
 - My Stacks (open, recently closed, recycle bin) shows the same file icons as the Explorer.
 
 ### Added
+- **Share History:** sent and received packages (names, sizes, times only), Send again, Delete and two-step Clear; latest 50 per window; encrypted entries keep nothing about their contents.
+
+- **Password packages in Share:** optional, using Shield (PBKDF2, AES-256-GCM); file names and contents are sealed together. At least 8 characters.
+
+- **Share screens follow the spec:** header, tabs and sections; Create package with a result row; Receive with drop zone, Guard report, target and per-file conflict choices; old JSON exports and plain ZIPs accepted; imports only into restricted workspaces; 100 MB limit.
+
+- **CodeMini Share sidebar and Receive** (spec feature 24): Share opens in its own sidebar with Send and Receive; Receive checks paths and fingerprints, shows Guard signs, asks Workspace Trust, and saves in one transaction with Keep both, Skip or Replace.
+
 - **CodeMini Share, Send** (spec feature 24, first slice): Explorer > Share... and "Share: Send Files" make a `.cmpack` with a manifest and SHA-256 per file; locked items are never sent, likely secrets are unticked, notebook outputs are left out by default.
 
 - **Guard file integrity:** run `node tools/make-integrity.js` before publishing; Guard compares the cached files with `integrity.json`. Verdict line spacing fixed.

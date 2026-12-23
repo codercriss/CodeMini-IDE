@@ -22,6 +22,7 @@
     menu('tests', 'Test Explorer', 'menuTests', 'Find and run your tests.', ['testing', 'unit tests']);
     menu('database', 'Database', 'menuDatabase', 'Look through databases.', ['sql']);
     menu('collab', 'Live Collab', 'menuCollab', 'Work on files with other people.', ['share', 'collaborate']);
+    menu('share', 'Share', 'menuShare', 'Send and receive copies of files.', ['send', 'receive', 'package']);
     menu('keys', 'My Keys', 'menuKeys', 'Keep API keys in an encrypted vault.', ['api key', 'secrets', 'vault']);
     menu('svg', 'SVG Editor', 'menuSvgEditor', 'Draw and edit SVG images.', ['drawing', 'icons']);
     menu('deploy', 'Deploy Project', 'menuDeploy', 'Publish your project.', ['publish', 'hosting'], false);

@@ -188,7 +188,8 @@ window.saveCurrentUIState = function() {
                  document.getElementById('keysSidebar')?.classList.contains('open') ? 'keys' :
                  document.getElementById('tasksSidebar')?.classList.contains('open') ? 'tasks' :
                  document.getElementById('testSidebar')?.classList.contains('open') ? 'tests' :
-                 document.getElementById('extensionsSidebar')?.classList.contains('open') ? 'extensions' : null,
+                 document.getElementById('extensionsSidebar')?.classList.contains('open') ? 'extensions' :
+                 document.getElementById('shareSidebar')?.classList.contains('open') ? 'share' : null,
         bottomPanel: document.getElementById('problemsPanel')?.style.display !== 'none',
         bottomActiveTab: document.querySelector('.bottom-panel-tab.active')?.dataset.target || 'problemsPanelContent',
         treeMode: window.isTreeViewMode,
@@ -250,6 +251,10 @@ window.restoreCurrentUIState = function() {
     else if (uiState.sidebar === 'tests') {
         document.getElementById('testSidebar')?.classList.add('open');
         document.getElementById('menuTests')?.classList.add('active');
+    }
+    else if (uiState.sidebar === 'share') {
+        document.getElementById('shareSidebar')?.classList.add('open');
+        document.getElementById('menuShare')?.classList.add('active');
     }
     else if (uiState.sidebar === 'extensions') {
         document.getElementById('extensionsSidebar')?.classList.add('open');
@@ -526,6 +531,8 @@ window.closeAllSidebars = function() {
     document.getElementById('menuTasks')?.classList.remove('active');
     document.getElementById('testSidebar')?.classList.remove('open');
     document.getElementById('menuTests')?.classList.remove('active');
+    document.getElementById('shareSidebar')?.classList.remove('open');
+    document.getElementById('menuShare')?.classList.remove('active');
     document.getElementById('extensionsSidebar')?.classList.remove('open');
     document.getElementById('extensionIconItem')?.classList.remove('active');
     // Every sidebar open/close path funnels through here, so this guarantees
@@ -1423,7 +1430,8 @@ const activityMeta = {
     'menuDeploy': { icon: 'ri-rocket-2-line', name: 'Deploy Project' },
     'menuBuild': { icon: 'ri-hammer-line', name: 'Custom Build' },
     'menuTasks': { icon: 'ri-list-check-2', name: 'Tasks' },
-    'menuTests': { icon: 'ri-test-tube-line', name: 'Test Explorer' }
+    'menuTests': { icon: 'ri-test-tube-line', name: 'Test Explorer' },
+    'menuShare': { icon: 'ri-share-forward-line', name: 'Share' }
 };
 
 function convertToActivityItem(el) {
@@ -1489,7 +1497,7 @@ window.restoreActivityState = function() {
     });
 
     let topIds = ['folderIconItem', 'searchIconItem', 'stackIconItem', 'playIconItem', 'extensionIconItem', 'terminalIconItem'];
-    let dropIds = ['menuCollab', 'menuDatabase', 'menuSource', 'menuKeys', 'menuSvgEditor', 'menuDeploy', 'menuBuild', 'menuTasks', 'menuTests'];
+    let dropIds = ['menuCollab', 'menuDatabase', 'menuSource', 'menuKeys', 'menuSvgEditor', 'menuDeploy', 'menuBuild', 'menuTasks', 'menuTests', 'menuShare'];
     const defaultTopIds = topIds.slice();
     const defaultDropIds = dropIds.slice();
 

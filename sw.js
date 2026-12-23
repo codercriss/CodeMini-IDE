@@ -80,6 +80,8 @@ const STATIC_ASSETS = [
     '/js/core/shield.js',
     '/js/core/html-escape.js',
     '/js/core/guard.js',
+    '/js/core/share-receive.js',
+    '/js/core/share-history.js',
     '/js/core/share.js',
     '/js/core/a11y.js',
     '/js/core/layout.js',

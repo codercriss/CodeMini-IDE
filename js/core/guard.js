@@ -243,7 +243,7 @@
         return has('unchecked') || !results.length ? 'Not fully checked' : 'All checks passed';
     }
 
-    const api = freezeAtLoad({ run: () => run(), verdict });
+    const api = freezeAtLoad({ run: () => run(), verdict, screen });
     if (typeof module !== 'undefined' && module.exports) { module.exports = { run, verdict, inspect, screen, changedSince, integrity }; return; }
     Object.defineProperty(root, 'CodeMiniGuard', { value: api });
 

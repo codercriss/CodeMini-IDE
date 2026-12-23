@@ -787,6 +787,7 @@
         forget,
         trustCreatedWorkspace,
         routeIncoming,
+        newRestrictedWindow: newWindowOrExplain,
         restrictedPreviewHtml,
         onSettingsChanged,
         renderManager,

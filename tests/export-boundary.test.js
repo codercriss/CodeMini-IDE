@@ -79,8 +79,9 @@ t('every place that downloads a file is on the reviewed list, and the counts mat
 t('the storage-area exports in the spec\'s list (Agent Mini, Share) do not exist yet, so nothing of theirs can be exported', () => {
   ['agent-mini'].forEach((x) => assert.ok(!fs.existsSync(path.join(root, 'js/core', x + '.js')), x + ' arrived: add it to the registry and to the never-exported list'));
 });
-t('Share keeps no data yet, and locked items never enter a package', () => {
-  assert.ok(!/localStorage|sessionStorage|indexedDB|safeSet/.test(read('js/core/share.js')), 'Share now stores data: register it and add it to the never-exported list');
+t('Share stores only its registered History, and locked items never enter a package', () => {
+  assert.ok(read('js/core/storage-registry.js').includes('codemini_share_history_{win}'), 'History must be registered');
+  assert.ok(!/codemini_share_history/.test(read('js/core/share.js')), 'packages are built without reading History');
   const made = require(path.join(root, 'js/core/share.js')).plan([
     { id: 'd', parentId: 'root', name: 'vault', type: 'folder', isLocked: true },
     { id: 'f', parentId: 'd', name: 'key.txt', type: 'file', content: 'x' }], ['f']);
