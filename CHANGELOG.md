@@ -16,6 +16,8 @@ The app currently reports itself as v1.6.0 (Settings > About / Updates).
 - My Stacks (open, recently closed, recycle bin) shows the same file icons as the Explorer.
 
 ### Added
+- **CodeMini Guard, protection checks** (spec feature 25, first part): `js/core/guard.js` and Settings > CDM Guard. Read-only.
+
 - **Welcome page, phase 1** (spec feature 27): `js/core/welcome.js`; Start, Find your way (from the App Map), Shortcuts, setup at a glance and Help; opens once on first run, from the Workspace tab and the command palette.
 - **Shared ignore rules** (spec feature 30): `js/core/ignore.js` reads nested `.gitignore` and `.ignore`; Search (with a toggle), Quick Open and Test Explorer skip ignored files; the Explorer dims them.
 - **File kinds and .editorconfig, first slice** (spec feature 30): `js/core/file-kinds.js` decides editor language and dot file icons; `js/core/editorconfig.js` applies indentation from `.editorconfig` files.

@@ -76,7 +76,10 @@ t('every place that downloads a file is on the reviewed list, and the counts mat
   });
   assert.deepStrictEqual(found, Object.fromEntries(Object.entries(DOWNLOADS).map(([k, v]) => [k, v[0]])), 'a download appeared or went away: review what it may contain, then update this list');
 });
-t('the three storage-area exports in the spec\'s list (Agent Mini, Guard, Share) do not exist yet, so nothing of theirs can be exported', () => {
-  ['agent-mini', 'guard', 'share'].forEach((x) => assert.ok(!fs.existsSync(path.join(root, 'js/core', x + '.js')), x + ' arrived: add it to the registry and to the never-exported list'));
+t('the storage-area exports in the spec\'s list (Agent Mini, Share) do not exist yet, so nothing of theirs can be exported', () => {
+  ['agent-mini', 'share'].forEach((x) => assert.ok(!fs.existsSync(path.join(root, 'js/core', x + '.js')), x + ' arrived: add it to the registry and to the never-exported list'));
+});
+t('Guard keeps no data yet, so it has nothing to export. Once it stores something (keyring, trusted sources), register it', () => {
+  assert.ok(!/localStorage|sessionStorage|indexedDB|safeSet/.test(read('js/core/guard.js')), 'Guard now stores data: add it to the registry and to the never-exported list');
 });
 console.log(n + ' export-boundary checks passed');

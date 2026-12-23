@@ -96,7 +96,8 @@ Ids are stable. A rule keeps its id for as long as it exists, and an id is never
 ## Status: what enforces these rules today
 
 - **In the app today:** Workspace Trust (Restricted Mode), Isolation (code runs on the separate runner origin), escaping and sanitising of text and HTML the app shows, locked files, and your own review. These limit what content can do. They do **not** read content against P1 to P6.
-- **Planned, not built:** CodeMini Guard, a built-in checker that screens content against these rules and shows the rule id next to each finding, and a review step in CodeMini Share that uses it. Until those exist, this document is guidance for users, contributors and anyone who shares a package.
+- **In part:** CodeMini Guard (Settings > CDM Guard) checks that protections work. It does **not** screen content against these rules yet.
+- **Not built yet:** that screening, the rule id beside each finding, and a review step in CodeMini Share. Until those exist, this document is guidance for users, contributors and anyone who shares a package.
 
 ## If you share or import content
 

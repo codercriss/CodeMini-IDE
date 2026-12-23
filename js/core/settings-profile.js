@@ -962,6 +962,7 @@ document.addEventListener('DOMContentLoaded', () => {
     { id: 'keybinds',    label: 'Keybindings',  icon: 'ri-keyboard-line' },
     { id: 'application', label: 'Application',  icon: 'ri-window-fill' },
     { id: 'security',    label: 'Security',     icon: 'ri-shield-keyhole-line' },
+    { id: 'guard',       label: 'CDM Guard',    icon: 'ri-shield-check-line' },
     { id: 'updates',     label: 'Updates',      icon: 'ri-refresh-line' },
     { id: 'about',       label: 'About',        icon: 'ri-information-line' }
   ];
@@ -1240,6 +1241,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="settings-sidebar-item" data-tab="application"><i class="ri-window-fill"></i> Application</div>
         <div class="settings-sidebar-item" data-tab="storage"><i class="ri-database-2-line"></i> Storage</div>
         <div class="settings-sidebar-item" data-tab="security"><i class="ri-shield-keyhole-line"></i> Security</div>
+        <div class="settings-sidebar-item" data-tab="guard"><i class="ri-shield-check-line"></i> CDM Guard</div>
         <div class="settings-sidebar-item" data-tab="updates"><i class="ri-refresh-line"></i> Updates</div>
         <div class="settings-sidebar-item" data-tab="about"><i class="ri-information-line"></i> About</div>
       </div>
@@ -1452,6 +1454,12 @@ document.addEventListener('DOMContentLoaded', () => {
           <div id="storageManager"></div>
         </div>
 
+        <div class="settings-content-section" id="set-guard" data-section-label="CDM Guard">
+          <h3 class="settings-category-title">Protection checks</h3>
+          <div class="settings-item"><div class="settings-item-info"><strong>Check protections</strong><span>Tests that CodeMini's own protections work in this browser. It only reads, and it is not an antivirus. Files and storage are not scanned yet.</span></div><div class="settings-control"><button class="st-btn" type="button" data-guard-run>Run checks</button></div></div>
+          <div id="guardHost"></div>
+        </div>
+
         <div class="settings-content-section" id="set-security" data-section-label="Security">
           <h3 class="settings-category-title">Workspace Trust</h3>
           <div class="settings-item"><div class="settings-item-info"><strong>Workspace Trust</strong><span>Controls whether or not Workspace Trust is enabled within CodeMini. When disabled, all workspaces are trusted.</span></div><div class="settings-control"><input type="checkbox" data-setting="workspaceTrustEnabled"></div></div>
@@ -1547,6 +1555,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="settings-tab" data-tab="application"><i class="ri-window-fill"></i> Application</div>
       <div class="settings-tab" data-tab="storage"><i class="ri-database-2-line"></i> Storage</div>
       <div class="settings-tab" data-tab="security"><i class="ri-shield-keyhole-line"></i> Security</div>
+        <div class="settings-tab" data-tab="guard"><i class="ri-shield-check-line"></i> CDM Guard</div>
       <div class="settings-tab" data-tab="updates"><i class="ri-refresh-line"></i> Updates</div>
       <div class="settings-tab" data-tab="about"><i class="ri-information-line"></i> About</div>
     </div>

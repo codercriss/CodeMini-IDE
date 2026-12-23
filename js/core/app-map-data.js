@@ -39,7 +39,7 @@
         ['terminal', 'Terminal', ['shell']], ['editor', 'Editor', ['font size', 'word wrap', 'minimap']],
         ['theme', 'Theme', ['dark mode', 'colors']], ['accessibility', 'Accessibility', ['reduce motion', 'contrast', 'screen reader']],
         ['keybinds', 'Keybindings', ['shortcuts', 'hotkeys']], ['application', 'Application', ['reset layout', 'reset settings', 'trash']],
-        ['security', 'Security', ['workspace trust']], ['updates', 'Updates', ['version']], ['about', 'About', []]
+        ['security', 'Security', ['workspace trust']], ['guard', 'CDM Guard', ['safety check', 'protection']], ['updates', 'Updates', ['version']], ['about', 'About', []]
     ].forEach(([tab, name, aliases]) => add('setting.' + tab, 'setting', name + ' settings', `The ${name} tab in Settings.`,
         'Settings > ' + name, { open: { type: 'settings', tab }, aliases }));
 
