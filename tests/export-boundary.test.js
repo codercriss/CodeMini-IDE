@@ -87,7 +87,8 @@ t('Share stores only its registered History, and locked items never enter a pack
     { id: 'f', parentId: 'd', name: 'key.txt', type: 'file', content: 'x' }], ['f']);
   assert.strictEqual(made.items.length, 0, 'a file inside a locked folder is not sent even when chosen itself');
 });
-t('Guard keeps no data yet, so it has nothing to export. Once it stores something (keyring, trusted sources), register it', () => {
-  assert.ok(!/(localStorage|sessionStorage)\.(get|set|remove)Item|indexedDB\.open|safeSet|readwrite/.test(read('js/core/guard.js')), 'Guard now stores data: add it to the registry and to the never-exported list');
+t('what Guard keeps (settings, log, quarantine) is registered and never part of an export', () => {
+  ['guard', 'quarantine'].forEach((id) => { const a = require('../js/core/storage-registry.js').AREAS.find((x) => x.id === id); assert.ok(a && !a.inExport, id); });
 });
+
 console.log(n + ' export-boundary checks passed');

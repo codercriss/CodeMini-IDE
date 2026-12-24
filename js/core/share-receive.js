@@ -43,6 +43,9 @@
         const { JSZip, subtle } = options;
         if (new Uint8Array(data || [], 0, data ? 1 : 0)[0] === 91) return readJson(new TextDecoder().decode(data)); // "["
         const zip = await JSZip.loadAsync(data);
+        // Judged from the listing, before anything is unpacked (paths are checked file by file below).
+        const bomb = root.CodeMiniGuardScan?.archive(Object.values(zip.files || {}).filter(f => !f.dir).map((f, i) => ({ name: String(i), size: f._data?.uncompressedSize || 0, packed: f._data?.compressedSize || 0 })));
+        if (bomb) throw new Error(bomb);
         const entry = zip.file('manifest.json');
         if (!entry) {
             // A plain ZIP: same path and size rules, but nothing to compare the files with.

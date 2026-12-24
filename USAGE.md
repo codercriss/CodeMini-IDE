@@ -95,8 +95,8 @@ Ids are stable. A rule keeps its id for as long as it exists, and an id is never
 
 ## Status: what enforces these rules today
 
-- **In the app today:** Workspace Trust (Restricted Mode), Isolation (code runs on the separate runner origin), escaping and sanitising of text and HTML the app shows, locked files, and your own review. These limit what content can do. They do **not** read content against P1 to P6.
-- **In part:** CodeMini Guard (Settings > CDM Guard) checks that protections work. Its Run checks button also looks for a few narrow signs under P3 to P6 in the open workspace. It does **not** screen files as they arrive.
+- **In the app today:** Workspace Trust (Restricted Mode), Isolation (code runs on the separate runner origin), escaping and sanitising of text and HTML the app shows, locked files, and your own review. These limit what content can do. On their own they do not read content against P1 to P6.
+- **Screening:** CDM Guard reads files that arrive (upload, drop, import, clone, pull and Share) against P1 to P6, using text patterns. In Share, Held files cannot be imported. After an upload it warns you and offers Quarantine. It can miss things and can flag honest code. Extension packages are not screened yet.
 - **Not built yet:** that screening, the rule id beside each finding, and a review step in CodeMini Share. Until those exist, this document is guidance for users, contributors and anyone who shares a package.
 
 ## If you share or import content

@@ -23,7 +23,7 @@ const SITES = {
     'core/settings-profile.js': [3, 'the files database (profile statistics and reset)'], 'core/workspace-trust.js': [1, 'the files database (workspace trust)'],
     'core/work-storage.js': [2, 'the files database, read-only for Your work, and the window database to remove a workspace record'], 'git/git-gc.js': [1, 'the files database, existing ones only'],
     'viewers/preview.js': [1, 'the files database (preview file reads)'], 'core/storage-ui.js': [1, 'the device key database, read-only, to say whether the key exists'],
-    'core/extensions.js': [1, 'CodeMiniExtensions'], 'core/trash-store.js': [1, 'CodeMiniTrash'], 'core/file-history.js': [1, 'CodeMiniHistory'], 'core/shield.js': [1, 'codemini_shield (the device key)'],
+    'core/extensions.js': [1, 'CodeMiniExtensions'], 'core/trash-store.js': [1, 'CodeMiniTrash'], 'core/file-history.js': [1, 'CodeMiniHistory'], 'core/guard-store.js': [1, 'CodeMiniQuarantine'], 'core/shield.js': [1, 'codemini_shield (the device key)'],
   },
   'deleteDatabase': {
     'core/app.js': [2, 'deleting a window\'s or a workspace\'s files database'], 'core/script.js': [1, 'deleting a workspace'], 'core/settings-profile.js': [1, 'Reset this profile'],

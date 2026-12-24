@@ -5800,12 +5800,30 @@ button, [role="button"] {
 }
 .guard-warning button { margin: 8px 8px 0 0; }
 
-.guard-verdict {
-    margin: 0;
-    padding: 14px 0 10px;
-    font-size: 13px;
-    font-weight: 600;
-}
+.guard-status { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+.guard-status > i { font-size: 28px; }
+.guard-status strong { display: block; font-size: 18px; }
+.guard-status span, .guard-meta { display: block; font-size: 11px; color: var(--text-muted); }
+.guard-status.ok > i, .guard-state.ok, .guard-chip.ok { color: var(--text-success); }
+.guard-status.warning > i, .guard-state.warning, .guard-chip.warning { color: var(--warning-fg); }
+.guard-status.critical > i, .guard-state.critical, .guard-chip.critical { color: var(--danger-text); }
+.guard-state.unchecked { color: var(--text-muted); }
+.guard-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 8px; }
+.guard-actions .st-btn.active { border-color: var(--accent-blue); color: var(--text-accent); }
+.guard-row { gap: 12px; }
+.guard-row .settings-item-info { min-width: 0; overflow-wrap: anywhere; }
+.guard-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.guard-state { white-space: nowrap; font-size: 12px; }
+.guard-lock { margin-left: 6px; font-size: 12px; color: var(--text-muted); }
+.guard-empty, .guard-log { margin: 0; padding: 4px 0; font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+.guard-log.warning { color: var(--warning-fg); }
+.guard-log.critical { color: var(--danger-text); }
+.guard-chip { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; font: inherit; cursor: pointer; }
+.guard-menu { position: fixed; right: 8px; bottom: 30px; z-index: 10000; display: flex; flex-direction: column; min-width: 200px; padding: 8px 0; background: var(--bg-white); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 4px; box-shadow: 0 4px 16px rgba(0,0,0,0.15); font-size: 12px; }
+.guard-menu[hidden] { display: none; }
+.guard-menu > strong, .guard-menu > small { padding: 0 12px; }
+.guard-menu-item { text-align: left; padding: 6px 12px; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
+.guard-menu-item:hover { background: var(--hover-blue); }
 
 /* CodeMini Share (spec 24). */
 /* Share follows Source Control: values copied from its .git-* rules (not reused, per the shared-patterns spec). */

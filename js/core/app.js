@@ -355,11 +355,12 @@ function showWindowActionsMenu(e, w) {
                                 if (ws.db) {
                                     try { indexedDB.deleteDatabase(ws.db); } catch(err){}
                                     if (window.CodeMiniHistory) window.CodeMiniHistory.purgeDatabases([ws.db]);
+                                    window.CodeMiniGuardStore?.dropForDatabases([ws.db]);
                                 }
                             });
                             tempDb.close();
                             try { indexedDB.deleteDatabase(w.db); } catch(err) { console.warn("Teardown DB error:", err); }
-                            if (window.CodeMiniHistory) window.CodeMiniHistory.purgeDatabases([w.db]); // its Local History and hot-exit copies go with it
+                            window.CodeMiniGuardStore?.dropForDatabases([w.db]); if (window.CodeMiniHistory) window.CodeMiniHistory.purgeDatabases([w.db]); // its Local History and hot-exit copies go with it
                         };
                     };
                     localStorage.removeItem(`codemini_recycle_bin_${w.db}`);
@@ -598,6 +599,8 @@ function initDatabase(dbName, onSuccessCallback) {
             e.target.result.close();
             return; 
         }
+        // After `db` is set below: anything showing one workspace's files redraws itself.
+        setTimeout(() => window.dispatchEvent(new CustomEvent('codemini:database', { detail: dbName })), 0);
         db = e.target.result;
         if (onSuccessCallback) onSuccessCallback();
     };

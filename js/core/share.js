@@ -331,7 +331,7 @@
                 const step = at => { stage = at; bar.at(at); steps.textContent = names[at] + (at < names.length - 1 ? '...' : ''); task?.update({ detail: steps.textContent }); };
                 try {
                     step(0);
-                    const screened = window.CodeMiniGuard?.screen?.(items.map(i => i.record));
+                    const screened = await window.CodeMiniGuard?.scan?.(items.map(i => i.record));
                     step(1);
                     const { zip, manifest } = await build(items, { JSZip: await loadJSZip(), subtle: crypto.subtle, app: window.APP_INFO?.version || '', includeConfig, includeOutputs });
                     let blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
@@ -350,9 +350,10 @@
                     const made = listRow(result, { lead: [icon('ri-checkbox-circle-fill share-lead share-ok')], name: file.name, under: true,
                         meta: `${size(file.size)}, ${manifest.items.length} file(s)${password ? ', encrypted' : ''}` });
                     const report = node('div', 'share-block');
-                    verdict(report, !screened ? 'Not checked by CDM Guard' : screened.found.length ? `Checked by CDM Guard: ${screened.found.length} to review` : 'Checked by CDM Guard', !screened || screened.found.length > 0);
-                    screened?.found.forEach(x => report.appendChild(node('p', 'share-meta', `${x.name}: rule ${x.rule}`)));
-                    if (screened && !screened.found.length) report.appendChild(node('p', 'share-meta', 'No known risks found. That does not mean the files are safe.'));
+                    verdict(report, !screened ? 'Not checked by CDM Guard' : screened.found.length ? `CDM Guard: ${screened.found.length} to review` : screened.skipped ? 'Not fully checked' : 'Checked by CDM Guard', !screened || screened.found.length > 0 || screened.skipped > 0);
+                    if (screened?.skipped) report.appendChild(node('p', 'share-meta', `${screened.skipped} large, locked or archive file(s) were not fully checked.`));
+                    screened?.found.forEach(x => report.appendChild(node('p', 'share-meta', `${x.name}: ${x.why} (rule ${x.rule})`)));
+                    if (screened && !screened.found.length && !screened.skipped) report.appendChild(node('p', 'share-meta', 'No known risks found. That does not mean the files are safe.'));
                     made.text.appendChild(actions);
                     result.appendChild(report);
                     const link = (text, run) => { button(actions, text, run).className = 'share-link'; };
@@ -427,16 +428,20 @@
         const database = db, trust = window.WorkspaceTrust;
         const records = await readAll(database);
         const good = pack.rows.filter(r => r.bytes), picked = new Set(), clashes = new Map();
-        const screened = window.CodeMiniGuard?.screen?.(good.map(r => ({ id: r.path, name: r.path, type: 'file', ...root.CodeMiniReceive.contentOf(r.bytes) })));
-        const risks = new Map((screened?.found || []).map(f => [f.name, f]));
+        const screened = await window.CodeMiniGuard?.scan?.(good.map(r => ({ id: r.path, name: r.path, type: 'file', ...root.CodeMiniReceive.contentOf(r.bytes) })));
+        const verdicts = new Map((screened?.files || []).map(f => [f.name, f]));
+        const LABEL = { clean: 'No known risks found', unchecked: 'Not fully checked', notice: 'Notice', suspicious: 'Suspicious', held: 'Held by policy' };
 
         section(out, 'IMPORT REVIEW');
         listRow(out, { lead: [icon('ri-archive-line share-lead')], name: file.name, under: true, meta: `From: Unknown sender, ${size(file.size)}` });
         out.appendChild(node('p', 'share-note', pack.unchecked ? 'This format has no fingerprints, so damage cannot be detected.' : 'Fingerprints show the files arrived intact, not who sent them.'));
         section(out, 'GUARD REPORT');
         const report = node('div', 'share-block');
-        verdict(report, !screened ? 'Not checked' : risks.size ? `${risks.size} to review` : 'No known risks found', !screened || risks.size > 0);
-        risks.forEach(f => report.appendChild(node('p', 'share-meta', `${f.name}: ${f.why} (${f.level}, rule ${f.rule})`)));
+        const count = v => (screened?.files || []).filter(f => f.verdict === v).length;
+        verdict(report, screened ? LABEL[screened.worst] : 'Not checked', !screened || screened.worst !== 'clean');
+        const summary = ['held', 'suspicious', 'notice', 'unchecked'].filter(count).map(v => `${count(v)} ${LABEL[v].toLowerCase()}`).join(', ');
+        if (summary) report.appendChild(node('p', 'share-meta', summary + '.'));
+        button(report, 'Open CDM Guard', () => window.openSettingsTab?.('guard')).className = 'share-link';
         out.appendChild(report);
 
         // Imports are restricted: the current workspace is offered only if it already is (or Trust is turned off).
@@ -451,8 +456,9 @@
         const list = node('div', '');
         out.appendChild(list);
         pack.rows.forEach(r => {
-            const risk = r.why || risks.get(r.path)?.why || (/(^|\/)\.(codemini|vscode)\//.test(r.path) ? 'settings that can run commands' : '');
-            if (r.bytes && !risk) picked.add(r);
+            // Clean and Notice start ticked. Suspicious, Held, unreadable and command-running settings do not.
+            const level = verdicts.get(r.path)?.verdict;
+            if (r.bytes && !r.why && level !== 'held' && level !== 'suspicious' && !/(^|\/)\.(codemini|vscode)\//.test(r.path)) picked.add(r);
         });
         function draw() {
             list.textContent = '';
@@ -462,16 +468,47 @@
                 return new Set(records.filter(x => x.type === 'file').map(path));
             })();
             pack.rows.forEach(r => {
-                const risk = r.why || risks.get(r.path)?.why || (/(^|\/)\.(codemini|vscode)\//.test(r.path) ? 'settings that can run commands' : '');
+                const found = verdicts.get(r.path), level = found?.verdict || 'clean';
+                const flagged = found?.findings.map(f => `${f.why} (rule ${f.rule}${f.line ? ', line ' + f.line : ''})`).join('; ');
+                const risk = r.why || flagged || (/(^|\/)\.(codemini|vscode)\//.test(r.path) ? 'settings that can run commands' : '');
                 const tick = checkbox('Import ' + r.path, picked.has(r), on => { if (on) picked.add(r); else picked.delete(r); tally(); });
-                tick.disabled = !r.bytes;
+                // Held files cannot be imported. Suspicious ones need a second, deliberate step, and only ever go to a restricted place.
+                const blocked = level === 'held' || (level === 'suspicious' && trust && !trust.isEnabled());
+                tick.disabled = !r.bytes || blocked;
+                if (blocked) picked.delete(r);
                 const [name, folder] = split(r.path);
                 const state = !r.bytes ? 'ri-close-circle-fill share-bad' : risk ? 'ri-error-warning-line share-caution-icon' : '';
                 const lead = [tick, fileIcon(r.path)];
                 const end = node('span', 'share-size', r.bytes ? size(r.bytes.length) : '');
                 if (state) end.prepend(icon(state));
                 const { text } = listRow(list, { lead, name, meta: folder, end, cls: risk ? 'share-warn' : '' });
-                if (risk) text.appendChild(node('span', 'share-reason', r.bytes ? `Check this: ${risk}.` : `Cannot be imported: ${risk}.`));
+                if (risk) text.appendChild(node('span', 'share-reason', !r.bytes ? `Cannot be imported: ${risk}.` : blocked ? `${LABEL[level]}, cannot be imported: ${risk}.` : `${LABEL[level] === LABEL.clean ? 'Check this' : LABEL[level]}: ${risk}.`));
+                else if (level === 'unchecked') text.appendChild(node('span', 'share-reason', 'Not fully checked.'));
+                if (r.bytes && level === 'suspicious' && !blocked) {
+                    // The first tick only asks; the box stays empty until the risk is accepted.
+                    tick.addEventListener('change', () => {
+                        if (!tick.checked || tick.dataset.accepted) return;
+                        tick.checked = false;
+                        picked.delete(r);
+                        tally();
+                        if (text.querySelector('.share-accept')) return;
+                        button(text, 'I understand the risk, include it', b => { tick.dataset.accepted = '1'; tick.checked = true; picked.add(r); tally(); b.target.remove(); }).className = 'share-link share-accept';
+                    });
+                }
+                if (r.bytes && (level === 'held' || level === 'suspicious')) {
+                    const keep = button(text, 'Hold in Quarantine', async () => {
+                        keep.disabled = true;
+                        try {
+                            await window.CodeMiniGuardStore.hold({ db: database.name, path: r.path, source: 'package ' + file.name, verdict: level, reason: flagged, size: r.bytes.length, ...root.CodeMiniReceive.contentOf(r.bytes) });
+                            picked.delete(r);
+                            tick.checked = false;
+                            tick.disabled = true;
+                            tally();
+                            keep.textContent = 'Held in Quarantine';
+                        } catch (e) { keep.disabled = false; keep.textContent = 'Could not be held. Try again'; }
+                    });
+                    keep.className = 'share-link';
+                }
                 if (r.bytes && existing.has(r.path.toLowerCase())) {
                     const clash = select(r.path + ' already exists', [['keep', 'Already exists: keep both'], ['replace', 'Already exists: replace'], ['skip', 'Already exists: skip']]);
                     clash.value = clashes.get(r.path) || 'keep';
@@ -544,7 +581,18 @@
         return `Imported ${count} file(s).` + (done.skipped.length ? ` Skipped: ${done.skipped.join(', ')}.` : '');
     }
 
-    root.CodeMiniShare = Object.freeze({ open: send, receive });
+    // Releasing from Quarantine always goes to a new restricted workspace.
+    const release = files => (window.WorkspaceTrust?.isEnabled() ? save(db, files, 'new', () => 'keep') : Promise.resolve('Turn Workspace Trust on first, so the released file stays restricted.'));
+    root.CodeMiniShare = Object.freeze({ open: send, receive, release });
+    let shownFor = null;
+    root.addEventListener('codemini:database', e => {
+        const changed = shownFor !== null && shownFor !== e.detail;
+        shownFor = e.detail;
+        const side = document.getElementById('shareSidebar');
+        if (!changed || !side?.classList.contains('open')) return;
+        const tab = side.querySelector('.sb-tab.active')?.textContent;
+        if (tab === 'Receive') receive(); else if (tab === 'History') history(); else send();
+    });
     root.addEventListener('load', () => {
         document.getElementById('menuShare')?.addEventListener('click', () => {
             const side = document.getElementById('shareSidebar');

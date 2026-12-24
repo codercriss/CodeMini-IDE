@@ -673,7 +673,7 @@ document.getElementById('workspaceMenuBtn')?.addEventListener('click', (e) => {
                                 tx.oncomplete = () => {
                                     rootDb.close();
                                     // Fix: Delete the isolated database for the workspace to prevent ghost DB leaks
-                                    try { indexedDB.deleteDatabase(wsDbName); window.CodeMiniHistory?.purgeDatabases([wsDbName]); } catch (err) {}
+                                    try { indexedDB.deleteDatabase(wsDbName); window.CodeMiniHistory?.purgeDatabases([wsDbName]); window.CodeMiniGuardStore?.dropForDatabases([wsDbName]); } catch (err) {}
                                     // Everything else that was keyed to that database goes too: its saved trust decision,
                                     // and anything of its in the recycle bin (which could only ever be restored into a
                                     // database that no longer exists).

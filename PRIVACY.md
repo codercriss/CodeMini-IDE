@@ -51,3 +51,7 @@ What content CodeMini is meant to host, and what it treats as unacceptable when 
 ## Changes
 
 Changes to this policy are recorded in the repository history. Questions: open an issue or email codercriss@gmail.com.
+
+## CDM Guard
+
+Guard keeps its settings and an activity log (file names, rule numbers and results, never contents) in this browser. Quarantine keeps a full copy of each held file in this browser until you delete or release it.

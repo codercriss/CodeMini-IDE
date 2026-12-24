@@ -132,6 +132,7 @@
             rq.onsuccess = (e) => { const d = e.target.result; const tx = d.transaction('filesystem', 'readwrite'); tx.objectStore('filesystem').delete(ws.id); tx.oncomplete = () => { d.close(); res(); }; tx.onerror = () => { d.close(); rej(tx.error); }; };
         });
         try { indexedDB.deleteDatabase(wsDb); } catch (e) { /* completes when nothing holds it open */ }
+        try { await W.CodeMiniGuardStore?.dropForDatabases([wsDb]); } catch (e) { /* stays held, never run */ }
         try { if (W.CodeMiniHistory && W.CodeMiniHistory.purgeDatabases) await W.CodeMiniHistory.purgeDatabases([wsDb]); } catch (e) { /* history is a convenience */ }
         try { if (W.WorkspaceTrust && W.WorkspaceTrust.forget) W.WorkspaceTrust.forget(wsDb); } catch (e) { /* none saved */ }
         try { const bin = W.recycleBin; if (bin) for (let i = bin.length - 1; i >= 0; i--) { if (bin[i] && bin[i]._db === wsDb) bin.splice(i, 1); } } catch (e) { /* ignore */ }

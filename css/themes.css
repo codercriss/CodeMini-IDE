@@ -590,6 +590,7 @@
 /* Extensions sidebar: the kind pill, the switch and its knob are pills; the search is a flat underline; the Install menu is a card */
 /* Share sidebar: the verdict pill is a pill */
 [data-theme-pack^="codemini-premium"] .share-pill,
+[data-theme-pack^="codemini-premium"] .guard-menu,
 [data-theme-pack^="codemini-premium"] .ext-pill,
 [data-theme-pack^="codemini-premium"] .ext-switch,
 [data-theme-pack^="codemini-premium"] .ext-switch-knob,

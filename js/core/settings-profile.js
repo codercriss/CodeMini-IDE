@@ -1455,8 +1455,6 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
 
         <div class="settings-content-section" id="set-guard" data-section-label="CDM Guard">
-          <h3 class="settings-category-title">Protection checks</h3>
-          <div class="settings-item"><div class="settings-item-info"><strong>Check protections</strong><span>Tests that CodeMini's own protections work in this browser. It only reads, and it is not an antivirus. Data health covers the open workspace; it also looks for a few risky signs in your files.</span></div><div class="settings-control"><button class="st-btn" type="button" data-guard-run>Run checks</button></div></div>
           <div id="guardHost"></div>
         </div>
 
@@ -1979,6 +1977,7 @@ document.addEventListener('DOMContentLoaded', () => {
                       const finish = async (workspaceDbs) => {
                         // Local History and hot-exit copies of these databases' files live in a shared store: they go first.
                         if (window.CodeMiniHistory) await window.CodeMiniHistory.purgeDatabases([...workspaceDbs, dbName]);
+                        await window.CodeMiniGuardStore?.dropForDatabases([...workspaceDbs, dbName]);
                         await Promise.all([...workspaceDbs, dbName].map(deleteDbAndWait));
                         resolve(workspaceDbs);   // the caller needs them: their localStorage keys are named after them
                       };

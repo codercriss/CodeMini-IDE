@@ -1,59 +1,20 @@
-// CodeMini Guard, first part (spec 25): protection checks. Read-only. A check that cannot run says so and is never "OK".
+// CDM Guard (UI/UX specs, feature 25): protection checks, screening and status. Read-only: nothing here changes or deletes your files.
+// A check that cannot run says so and is never "OK". The screens are in guard-ui.js, the rules in guard-scan.js.
+// It helps and warns. It is not an antivirus, and it cannot protect a compromised device or browser.
 (function (root) {
     'use strict';
+    const node = typeof module !== 'undefined' && !!module.exports;
+    const Scan = node ? require('./guard-scan.js') : root.CodeMiniGuardScan;
     // Captured at load, so a later swap of these functions can be noticed.
     const subtle = root.crypto && root.crypto.subtle;
     const native = subtle ? { encrypt: subtle.encrypt, decrypt: subtle.decrypt, generateKey: subtle.generateKey } : null;
     const shieldAtLoad = root.CodeMiniShield || null;
-    const freezeAtLoad = Object.freeze;
+    const freezeAtLoad = Object.freeze, isFrozen = Object.isFrozen;
+    const Store = () => root.CodeMiniGuardStore;
+    const win = () => root.localStorage.getItem('codemini_active_window') || 'win_default';
 
     const HOSTILE = '<img src=x onerror="a()"><script>a()<\/script><a href="javascript:a()">x</a><svg onload="a()"></svg><p>ok</p>';
     const result = (state, name, text) => ({ state, name, text });
-
-    const CHECKS = [
-        ['Secure context', () => root.isSecureContext ? result('ok', '', 'The page is loaded securely.') : result('critical', '', 'Not a secure context, so encryption may not work.')],
-        ['Service worker', () => !root.navigator?.serviceWorker ? result('unchecked', '', 'This browser does not offer one here.')
-            : root.navigator.serviceWorker.controller ? result('ok', '', 'It is controlling the page.') : result('warning', '', 'Not controlling this page. Reload once.')],
-        ['Encryption functions', async () => {
-            if (!native) return result('critical', '', 'Web Crypto is missing.');
-            if (subtle.encrypt !== native.encrypt || subtle.decrypt !== native.decrypt || subtle.generateKey !== native.generateKey || Object.freeze !== freezeAtLoad) {
-                return result('critical', '', 'Built-in functions were replaced after the app started.');
-            }
-            // A throwaway key: the device key and your saved data are never touched.
-            const key = await native.generateKey.call(subtle, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-            const iv = root.crypto.getRandomValues(new Uint8Array(12));
-            const sealed = await native.encrypt.call(subtle, { name: 'AES-GCM', iv }, key, new TextEncoder().encode('guard'));
-            const open = new TextDecoder().decode(await native.decrypt.call(subtle, { name: 'AES-GCM', iv }, key, sealed));
-            return open === 'guard' ? result('ok', '', 'A test value was encrypted and read back.') : result('critical', '', 'The test value did not come back.');
-        }],
-        ['Shield', () => {
-            const s = root.CodeMiniShield;
-            if (!s) return result('critical', '', 'Shield is not loaded.');
-            if (s !== shieldAtLoad || !Object.isFrozen(s)) return result('critical', '', 'Shield was replaced or can be changed.');
-            return s.KDF.ITER >= 600000 ? result('ok', '', 'Loaded, locked against changes, with strong password settings.') : result('warning', '', 'Password strengthening is set lower than expected.');
-        }],
-        ['HTML cleaning', () => {
-            const clean = root.CodeMiniEscape?.sanitize;
-            if (!clean) return result('critical', '', 'The HTML cleaner is not loaded.');
-            const doc = new DOMParser().parseFromString(clean(HOSTILE), 'text/html');
-            const bad = [...doc.body.querySelectorAll('*')].some(el => el.localName === 'script'
-                || [...el.attributes].some(a => a.name.startsWith('on') || /^\s*javascript:/i.test(a.value)));
-            return bad ? result('critical', '', 'Unsafe test HTML got through.') : result('ok', '', 'Unsafe test HTML was removed.');
-        }],
-        ['Workspace Trust', () => !root.WorkspaceTrust ? result('critical', '', 'Workspace Trust is not loaded.')
-            : root.WorkspaceTrust.isEnabled() ? result('ok', '', 'Turned on.' + (root.WorkspaceTrust.isTrusted() ? ' This workspace is trusted.' : ' This workspace is restricted.'))
-                : result('warning', '', 'Turned off, so every workspace can run code.')],
-        ['Code isolation', () => {
-            const runner = root.CodeMiniRunner, set = root.getIsolationSettings?.();
-            if (!runner || !set) return result('unchecked', '', 'Isolation settings are not ready.');
-            const open = Object.keys(set.surfaces || {}).filter(s => runner.modeFor(s) === 'normal');
-            if (open.length) return result('warning', '', `Running in the app's own origin by your settings: ${open.join(', ')}.`);
-            const status = runner.status();
-            if (status === 'isolated') return result('ok', '', 'The separate runner answered.');
-            if (status === 'fallback' || status === 'unavailable') return result('warning', '', 'The runner cannot be reached, so code may run in the app\'s origin.');
-            return result('unchecked', '', 'Not used yet in this session. Run some code, then check again.');
-        }]
-    ];
 
     // ---- data health: looks at the open workspace's records and names what is wrong. Nothing is changed. ----
     const names = list => list.slice(0, 5).join(', ') + (list.length > 5 ? ` and ${list.length - 5} more` : '');
@@ -101,35 +62,6 @@
         ];
     }
 
-    // ---- content screening, first part: a few narrow signs, named with the rule in USAGE.md. A match is a reason to
-    // look, not proof; no match is not proof of safety. Files are read as text and never run.
-    const IMAGE = { png: 'iVBORw0KGgo', jpg: '/9j/', jpeg: '/9j/', gif: 'R0lGOD' };
-    const READS = /document\.cookie|localStorage|sessionStorage|indexedDB/;
-    const SENDS = /\bfetch\s*\(|XMLHttpRequest|sendBeacon|new\s+WebSocket/;
-    const MINER = /coinhive|cryptonight|coinimp|webminerpool/i;
-
-    function screen(records) {
-        const found = [];
-        let skipped = 0;
-        records.filter(r => r.type === 'file' && r.name).forEach(r => {
-            const lower = r.name.toLowerCase(), ext = lower.split('.').pop(), text = String(r.content || '');
-            const add = (rule, level, why) => found.push({ name: r.name, rule, level, why });
-            if (/\.(jpg|jpeg|png|gif|pdf|txt|docx?)\.(exe|scr|bat|cmd|js|vbs|html?)$/.test(lower)) add('P4', 'Suspicious', 'two extensions, so it can pass for another kind of file');
-            if (r.isLocked || text.length > 1000000) { skipped++; return; }
-            if (r.encoding === 'base64') {
-                const data = text.replace(/^data:[^,]*,/, '');
-                if (data.startsWith('TVqQ') || data.startsWith('f0VMRg')) add('P6', 'Notice', 'a native program, which CodeMini cannot run');
-                else if (IMAGE[ext] && data && !data.startsWith(IMAGE[ext])) add('P6', 'Notice', 'its content does not match the .' + ext + ' name');
-                return;
-            }
-            if (!/\.(m?js|cjs|jsx|tsx?|html?|py|sh|vue|svelte)$/.test(lower)) return;
-            if (MINER.test(text)) add('P5', 'Suspicious', 'mentions a known coin miner');
-            if (READS.test(text) && SENDS.test(text)) add('P3', 'Suspicious', 'reads browser storage or cookies and also sends data');
-        });
-        return { found, skipped };
-    }
-
-    // ---- arrival warnings: after upload, import, clone or pull, screen only what is new or changed. ----
     const changedSince = (before, after) => {
         const old = new Map(before.map(r => [r.id, r.content]));
         return after.filter(r => !old.has(r.id) || old.get(r.id) !== r.content);
@@ -141,66 +73,6 @@
             request.onerror = () => resolve(null);
         } catch (e) { resolve(null); }
     });
-
-    // The work is started at once: a drop's items can only be read inside the event. The read of the old
-    // records is queued first, so it still sees the workspace as it was.
-    function watch(database, work) {
-        const before = database ? readAll(database) : Promise.resolve(null);
-        const done = work();
-        Promise.resolve(done).catch(() => {}).then(() => new Promise(r => setTimeout(r, 500))).then(async () => {
-            const was = await before, now = was && await readAll(database);
-            if (now) warn(screen(changedSince(was, now)).found);
-        });
-        return done;
-    }
-
-    // Warns only. Nothing is blocked, changed or deleted.
-    function warn(found) {
-        if (!found.length || !root.document) return;
-        let box = document.getElementById('guardWarning');
-        if (!box) {
-            box = node('div', 'guard-warning');
-            box.id = 'guardWarning';
-            box.setAttribute('role', 'alert');
-            document.body.appendChild(box);
-        }
-        box.textContent = '';
-        box.appendChild(node('strong', '', 'CDM Guard: take a look before running these'));
-        found.slice(0, 4).forEach(f => box.appendChild(node('div', '', `${f.name}: ${f.why} (${f.level}, rule ${f.rule})`)));
-        if (found.length > 4) box.appendChild(node('div', '', `and ${found.length - 4} more`));
-        const button = (text, run) => {
-            const b = node('button', 'st-btn', text);
-            b.type = 'button';
-            b.addEventListener('click', () => { box.remove(); if (run) run(); });
-            box.appendChild(b);
-        };
-        button('Open CDM Guard', () => root.openSettingsTab?.('guard'));
-        button('Dismiss');
-    }
-
-    async function health() {
-        const out = [];
-        try {
-            const { usage, quota } = await root.navigator.storage.estimate();
-            const share = Math.round(usage / quota * 100);
-            out.push(share >= 90 ? result('warning', 'Storage space', `${share}% of what the browser allows is used. Export important work.`)
-                : result('ok', 'Storage space', `${share}% of what the browser allows is used.`));
-        } catch (e) { out.push(result('unchecked', 'Storage space', 'This browser does not report it.')); }
-        try {
-            const records = await new Promise((resolve, reject) => {
-                const request = db.transaction('filesystem', 'readonly').objectStore('filesystem').getAll();
-                request.onsuccess = () => resolve(request.result || []);
-                request.onerror = () => reject(request.error);
-            });
-            out.push(...inspect(records));
-            const { found, skipped } = screen(records);
-            const unread = skipped ? ` ${skipped} locked or very large file(s) were not read.` : '';
-            if (!found.length) out.push(result(skipped ? 'unchecked' : 'ok', 'Content screening', 'No known risks found. This does not mean the files are safe.' + unread));
-            found.slice(0, 20).forEach(f => out.push(result(f.level === 'Notice' ? 'unchecked' : 'warning', f.name, `${f.level}, rule ${f.rule}: ${f.why}.`)));
-            if (found.length > 20) out.push(result('warning', 'More findings', `${found.length - 20} more files matched.` + unread));
-        } catch (e) { out.push(result('unchecked', 'Files', 'The open workspace could not be read.')); }
-        return out;
-    }
 
     // ---- file integrity: the cached app files against the list made at release (tools/make-integrity.js).
     // It catches damaged or half-updated files. It cannot stop someone who can also replace the list.
@@ -227,9 +99,147 @@
         return result('ok', name, `${Object.keys(manifest.files).length} cached files match the release list.`);
     }
 
+    const readOpen = () => new Promise((resolve, reject) => {
+        const request = db.transaction('filesystem', 'readonly').objectStore('filesystem').getAll();
+        request.onsuccess = () => resolve(request.result || []);
+        request.onerror = () => reject(request.error);
+    });
+    const screen = records => Scan.screen(records, Store()?.settings().levels);
+
+    // The same rules in a worker, one file at a time. A file that takes more than 2 seconds is left as "not fully checked".
+    async function scan(records) {
+        const files = (records || []).filter(r => r && r.type === 'file'), levels = Store()?.settings().levels;
+        if (!root.Worker) return screen(records);
+        let worker = null;
+        const results = [];
+        for (let i = 0; i < files.length; i++) {
+            const file = { name: files[i].name, content: files[i].content, encoding: files[i].encoding, isLocked: files[i].isLocked };
+            let answer;
+            try {
+                worker = worker || new root.Worker('/js/core/guard-worker.js');
+                answer = await new Promise((resolve, reject) => {
+                    const timer = setTimeout(() => reject(new Error('slow')), i ? 2000 : 8000);
+                    worker.onmessage = e => { clearTimeout(timer); resolve(e.data.result); };
+                    worker.onerror = () => { clearTimeout(timer); reject(new Error('worker')); };
+                    worker.postMessage({ id: i, file, levels });
+                });
+            } catch (e) {
+                worker?.terminate();
+                worker = null;
+                answer = e.message === 'slow' ? { findings: [], full: false } : Scan.scanFile(file, levels);
+            }
+            results.push({ name: files[i].name, result: answer });
+        }
+        worker?.terminate();
+        return Scan.summarize(results);
+    }
+
+    // ---- the checks. essential: a failure to run means "At risk". quick: cheap enough for every minute. ----
+    const atLoad = new Map();
+    const surfacesOpen = () => {
+        const runner = root.CodeMiniRunner, set = root.getIsolationSettings?.();
+        if (!runner || !set) return null;
+        return Object.keys(set.surfaces || {}).filter(s => runner.modeFor(s) === 'normal');
+    };
+    async function canary() {
+        const s = root.CodeMiniShield;
+        if (!s) return result('critical', '', 'Shield is not loaded.');
+        const key = await native.generateKey.call(subtle, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+        const sealed = await s.encrypt(key, 'guard', 'guard:canary');
+        return (await s.decryptText(key, sealed, 'guard:canary')) === 'guard' ? result('ok', '', 'A test value was sealed and opened again.') : result('critical', '', 'The test value did not come back.');
+    }
+    function records() {
+        const bad = [];
+        try {
+            const vault = root.localStorage.getItem('codemini_vault_' + win());
+            if (vault) { const v = JSON.parse(vault); if (v.type !== 'codemini-vault' || !v.salt || !v.ct) bad.push('My Keys vault'); }
+        } catch (e) { bad.push('My Keys vault'); }
+        return readOpen().then(all => {
+            all.filter(r => r.isLocked && r.lock && !(r.lock.salt && r.lock.check && r.lock.iter)).forEach(r => bad.push(r.name));
+            return bad.length ? result('critical', '', `Damaged: ${names(bad)}.`) : result('ok', '', 'My Keys and file lock records are well formed.');
+        });
+    }
+    async function headers() {
+        const response = await root.fetch(root.location.pathname, { method: 'HEAD', cache: 'no-store' });
+        const missing = ['X-Content-Type-Options', 'X-Frame-Options', 'Referrer-Policy'].filter(h => !response.headers.get(h));
+        return missing.length ? result('warning', '', `Not sent by the server: ${missing.join(', ')}.`) : result('ok', '', 'The server sends the security headers.');
+    }
+    async function sri() {
+        const page = new DOMParser().parseFromString(await (await root.fetch('/index.html')).text(), 'text/html');
+        const tags = [...page.querySelectorAll('script[src^="https:"], link[rel="stylesheet"][href^="https:"]')];
+        const open = tags.filter(t => !t.integrity && !t.getAttribute('integrity')).length;
+        return open ? result('warning', '', `SRI missing on ${open} of ${tags.length} third-party tags. Run node scripts/sri.js before release.`) : result('ok', '', `All ${tags.length} third-party tags are pinned with SRI.`);
+    }
+    const CHECKS = [
+        { id: 'shield', group: 'SHIELD AND ENCRYPTION', name: 'Shield', essential: true, quick: true, run: () => {
+            const s = root.CodeMiniShield;
+            if (!s) return result('critical', '', 'Shield is not loaded.');
+            if (s !== shieldAtLoad || !isFrozen(s)) return result('critical', '', 'Shield was replaced or can be changed.');
+            return s.KDF.ITER >= 600000 ? result('ok', '', 'Loaded, locked against changes, with strong password settings.') : result('warning', '', 'Password strengthening is set lower than expected.');
+        } },
+        { id: 'canary', group: 'SHIELD AND ENCRYPTION', name: 'Encrypt and decrypt test', essential: true, run: canary },
+        { id: 'records', group: 'SHIELD AND ENCRYPTION', name: 'Keys and file locks', essential: true, run: records },
+        { id: 'trust', group: 'ISOLATION AND SANDBOX', name: 'Workspace Trust', essential: true, quick: true, run: () => !root.WorkspaceTrust ? result('critical', '', 'Workspace Trust is not loaded.')
+            : root.WorkspaceTrust.isEnabled() ? result('ok', '', 'Turned on.' + (root.WorkspaceTrust.isTrusted() ? ' This workspace is trusted.' : ' This workspace is restricted.'))
+                : result('warning', '', 'Turned off, so every workspace can run code.') },
+        { id: 'surfaces', group: 'ISOLATION AND SANDBOX', name: 'Code isolation settings', essential: true, quick: true, run: () => {
+            const open = surfacesOpen();
+            if (!open) return result('unchecked', '', 'Isolation settings are not ready.');
+            return open.length ? result('warning', '', `Running in the app's own origin by your settings: ${open.join(', ')}.`) : result('ok', '', 'No surface is set to run in the app\'s origin.');
+        } },
+        { id: 'runner', group: 'ISOLATION AND SANDBOX', name: 'Separate runner', essential: true, run: async () => {
+            if (!root.CodeMiniRunner?.checkRunner) return result('unchecked', '', 'The runner client is not loaded.');
+            const r = await root.CodeMiniRunner.checkRunner();
+            if (r.state === 'ok') return result('ok', '', r.message);
+            return result(root.navigator.onLine === false ? 'unchecked' : 'warning', '', r.message);
+        } },
+        { id: 'sanitizer', group: 'ISOLATION AND SANDBOX', name: 'HTML cleaning', essential: true, run: () => {
+            const clean = root.CodeMiniEscape?.sanitize;
+            if (!clean) return result('critical', '', 'The HTML cleaner is not loaded.');
+            const doc = new DOMParser().parseFromString(clean(HOSTILE), 'text/html');
+            const bad = [...doc.body.querySelectorAll('*')].some(el => el.localName === 'script'
+                || [...el.attributes].some(a => a.name.startsWith('on') || /^\s*javascript:/i.test(a.value)));
+            return bad ? result('critical', '', 'Unsafe test HTML got through.') : result('ok', '', 'Unsafe test HTML was removed.');
+        } },
+        { id: 'files', group: 'APP INTEGRITY', name: 'App files', essential: true, run: () => integrity() },
+        { id: 'frozen', group: 'APP INTEGRITY', name: 'Protected objects', essential: true, quick: true, run: () => {
+            if (!native) return result('critical', '', 'Web Crypto is missing.');
+            const changed = [...atLoad].filter(([n, v]) => root[n] !== v).map(([n]) => n);
+            if (subtle.encrypt !== native.encrypt || subtle.decrypt !== native.decrypt || subtle.generateKey !== native.generateKey || Object.freeze !== freezeAtLoad) changed.push('built-in functions');
+            return changed.length ? result('critical', '', `Replaced after the app started: ${changed.join(', ')}.`) : result('ok', '', 'Nothing protected was replaced.');
+        } },
+        { id: 'headers', group: 'APP INTEGRITY', name: 'Security headers', essential: true, run: headers },
+        { id: 'sri', group: 'APP INTEGRITY', name: 'Third-party scripts', essential: true, run: sri },
+        { id: 'space', group: 'STORAGE AND DATA', name: 'Storage space', run: async () => {
+            const estimate = await root.navigator.storage.estimate(), share = Math.round(estimate.usage / estimate.quota * 100);
+            return share >= 90 ? result('warning', '', `${share}% of what the browser allows is used. Export important work.`) : result('ok', '', `${share}% of what the browser allows is used.`);
+        } },
+        { id: 'data', group: 'STORAGE AND DATA', name: 'Workspace data', run: async () => {
+            const bad = inspect(await readOpen()).filter(r => r.state !== 'ok');
+            return bad.length ? result(bad.some(r => r.state === 'warning') ? 'warning' : 'unchecked', '', bad.map(r => r.text).join(' '))
+                : result('ok', '', 'Files, folders, notebooks and JSON read correctly.');
+        } },
+        { id: 'content', group: 'STORAGE AND DATA', name: 'Content screening', run: async () => {
+            const all = await readOpen(), seen = await scan(all);
+            const risky = seen.files.filter(f => ['held', 'suspicious'].includes(f.verdict)).map(f => f.name);
+            if (risky.length) return result('warning', '', `Worth a look before running: ${names(risky)}.`);
+            return seen.skipped ? result('unchecked', '', `${seen.skipped} locked or very large file(s) were not fully checked.`)
+                : result('ok', '', 'No known risks found. This does not mean the files are safe.');
+        } },
+        { id: 'context', group: 'ENVIRONMENT', name: 'Secure context', quick: true, run: () => root.isSecureContext ? result('ok', '', 'The page is loaded securely.') : result('critical', '', 'Not a secure context, so encryption may not work.') },
+        { id: 'worker', group: 'ENVIRONMENT', name: 'Service worker', quick: true, run: () => !root.navigator?.serviceWorker ? result('unchecked', '', 'This browser does not offer one here.')
+            : root.navigator.serviceWorker.controller ? result('ok', '', 'It is controlling the page.') : result('warning', '', 'Not controlling this page. Reload once.') }
+    ];
+
+    // Protected only when every essential check ran and passed and nothing else needs a look.
+    function statusOf(list) {
+        if (list.some(r => r.state === 'critical' || (r.essential && r.failed))) return 'At risk';
+        return list.some(r => r.state === 'warning' || (r.essential && r.state !== 'ok')) ? 'Attention' : 'Protected';
+    }
+
     async function run(checks) {
         const out = [];
-        for (const [name, check] of checks || CHECKS) {
+        for (const [name, check] of checks || CHECKS.map(c => [c.name, c.run])) {
             try { out.push(Object.assign(await check(), { name })); }
             catch (e) { out.push(result('unchecked', name, 'This check could not run.')); }
         }
@@ -243,65 +253,92 @@
         return has('unchecked') || !results.length ? 'Not fully checked' : 'All checks passed';
     }
 
-    const api = freezeAtLoad({ run: () => run(), verdict, screen });
-    if (typeof module !== 'undefined' && module.exports) { module.exports = { run, verdict, inspect, screen, changedSince, integrity }; return; }
+    if (node) { module.exports = { run, verdict, inspect, screen, changedSince, integrity, statusOf }; return; }
+
+    // ---- results, status, log and schedule ----
+    const latest = new Map(), listeners = new Set();
+    let lastFull = 0, lastRun = 0, busy = null;
+    const paused = () => (Store()?.settings().pausedUntil || 0) > Date.now();
+    const emit = () => listeners.forEach(fn => { try { fn(); } catch (e) { /* a screen that is gone */ } });
+    const status = () => paused() ? 'Paused' : !latest.size ? 'Checking' : statusOf(CHECKS.map(c => Object.assign({ essential: c.essential }, latest.get(c.id))));
+    const results = () => CHECKS.map(c => Object.assign({ id: c.id, group: c.group, check: c.name, essential: !!c.essential }, latest.get(c.id) || { state: 'unchecked', text: 'Not run yet.' }));
+
+    // Logs and tells only when a check gets worse or recovers, never on every run.
+    function record(check, found) {
+        const was = latest.get(check.id)?.state;
+        latest.set(check.id, found);
+        if (was === found.state) return null;
+        const bad = found.state === 'critical' || found.state === 'warning';
+        if (!bad && !['critical', 'warning'].includes(was)) return null;
+        Store()?.log(found.state === 'critical' ? 'critical' : bad ? 'warning' : 'info', 'check', `${check.name}: ${bad ? found.text : 'resolved'}`);
+        return bad ? { check, found } : null;
+    }
+    function tell(news) {
+        const notify = root.CodeMiniNotifications;
+        if (!notify || !news.length) return;
+        const critical = news.filter(n => n.found.state === 'critical'), rest = news.filter(n => n.found.state !== 'critical');
+        critical.forEach(n => notify.add({ id: 'guard-' + n.check.id, source: 'CDM Guard', kind: 'error', title: n.check.name, text: n.found.text }));
+        if (rest.length) notify.add({ id: 'guard-warnings', source: 'CDM Guard', kind: 'warning', title: `${rest.length} thing(s) to look at`, text: rest.map(n => n.check.name).join(', '), toast: false });
+    }
+    async function runList(list) {
+        const news = [];
+        for (const check of list) {
+            const start = root.performance.now();
+            let found;
+            try { found = await Promise.race([check.run(), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 30000))]); }
+            catch (e) { found = Object.assign(result('unchecked', '', 'This check could not run.'), { failed: true }); }
+            const item = record(check, { state: found.state, text: found.text, failed: found.failed, at: Date.now(), ms: Math.round(root.performance.now() - start) });
+            if (item) news.push(item);
+            emit();
+        }
+        lastRun = Date.now();
+        tell(news);
+        emit();
+    }
+    // One run at a time.
+    const queue = list => (busy = (busy || Promise.resolve()).then(() => runList(list)).catch(() => {}));
+    const runFull = () => { lastFull = Date.now(); return queue(CHECKS); };
+    const runQuick = () => queue(CHECKS.filter(c => c.quick));
+    const runOne = id => queue(CHECKS.filter(c => c.id === id));
+
+    const api = freezeAtLoad({
+        screen, scan, status, results, runFull, runOne,
+        lastRun: () => lastRun,
+        nextRun: () => lastFull ? lastFull + Store().settings().every * 60000 : 0,
+        pause: () => { Store().save({ pausedUntil: Date.now() + 3600000 }); Store().log('info', 'guard', 'Scheduled checks paused for one hour'); emit(); },
+        resume: () => { Store().save({ pausedUntil: 0 }); emit(); runFull(); },
+        onChange: fn => { listeners.add(fn); return () => listeners.delete(fn); },
+        readAll: database => new Promise(resolve => {
+            try {
+                const request = database.transaction('filesystem', 'readonly').objectStore('filesystem').getAll();
+                request.onsuccess = () => resolve(request.result || []);
+                request.onerror = () => resolve(null);
+            } catch (e) { resolve(null); }
+        }),
+        changedSince
+    });
     Object.defineProperty(root, 'CodeMiniGuard', { value: api });
 
-    const LOOK = { ok: ['ri-checkbox-circle-line', 'OK', '--text-success'], warning: ['ri-error-warning-line', 'Warning', '--warning-fg'],
-        critical: ['ri-close-circle-line', 'Critical', '--danger-text'], unchecked: ['ri-question-line', 'Not checked', '--text-muted'] };
-    function node(tag, cls, text) {
-        const el = document.createElement(tag);
-        if (cls) el.className = cls;
-        if (text) el.textContent = text;
-        return el;
-    }
-    async function show() {
-        const files = await integrity().catch(() => result('unchecked', 'App files', 'This check could not run.'));
-        const results = (await run()).concat(files, await health());
-        const host = document.getElementById('guardHost');
-        if (!host) return;
-        host.textContent = '';
-        const head = node('p', 'guard-verdict', `${verdict(results)} (checked ${new Date().toLocaleTimeString()})`);
-        head.setAttribute('role', 'status');
-        host.appendChild(head);
-        results.forEach(r => {
-            const [icon, word, color] = LOOK[r.state];
-            const row = node('div', 'settings-item');
-            const info = node('div', 'settings-item-info');
-            info.append(node('strong', '', r.name), node('span', '', r.text));
-            const mark = node('div', 'settings-control', ' ' + word);
-            mark.style.color = `var(${color})`;
-            const i = node('i', icon);
-            i.setAttribute('aria-hidden', 'true');
-            mark.prepend(i);
-            row.append(info, mark);
-            host.appendChild(row);
-        });
-    }
-    // The phone tab strip scrolls with a hidden scrollbar, so bring the chosen tab into view.
-    const reveal = () => document.querySelector('.settings-tab.active')?.scrollIntoView({ block: 'nearest', inline: 'center' });
-    document.addEventListener('click', e => {
-        if (e.target.closest('[data-guard-open]')) root.openSettingsTab?.('guard');
-        if (e.target.closest('.settings-tab')) setTimeout(reveal, 50);
-        if (e.target.closest('[data-tab="guard"], [data-guard-run]')) setTimeout(show, 0);
+    // Results about one workspace's files are dropped when another is opened, then checked again.
+    let checkedFor = null;
+    root.addEventListener('codemini:database', e => {
+        const changed = checkedFor !== null && checkedFor !== e.detail;
+        checkedFor = e.detail;
+        if (!changed) return;
+        const mine = ['records', 'trust', 'data', 'content'];
+        mine.forEach(id => latest.delete(id));
+        document.getElementById('guardWarning')?.remove();
+        emit();
+        if (!paused()) queue(CHECKS.filter(c => mine.includes(c.id)));
     });
+
     root.addEventListener('load', () => {
-        // Upload, drop (JSON import goes through both) and everything Git writes into the workspace.
-        [['processFileList', () => db], ['handleDropItems', () => db], ['gitApplyTree', args => args[0]]].forEach(([name, database]) => {
-            const original = root[name];
-            if (typeof original !== 'function') return;
-            root[name] = function (...args) {
-                let target = null;
-                try { target = database(args); } catch (e) { /* no workspace yet */ }
-                return watch(target, () => original.apply(this, args));
-            };
-        });
-        const open = root.openSettingsTab;
-        if (typeof open === 'function') root.openSettingsTab = function (tab, ...rest) {
-            const out = open.call(this, tab, ...rest);
-            setTimeout(reveal, 150);
-            if (tab === 'guard') setTimeout(show, 100);
-            return out;
-        };
+        ['CodeMiniShield', 'CodeMiniRunner', 'CodeMiniShare', 'CodeMiniReceive', 'CodeMiniNotifications', 'CodeMiniGuardScan', 'CodeMiniGuardStore'].forEach(n => { if (root[n]) atLoad.set(n, root[n]); });
+        setTimeout(() => { if (!paused()) runFull(); }, 4000);
+        setInterval(() => {
+            if (paused()) { emit(); return; }
+            // A hidden tab only does the cheap checks.
+            if (!document.hidden && Date.now() - lastFull >= Store().settings().every * 60000) runFull(); else runQuick();
+        }, 60000);
     });
 })(typeof window !== 'undefined' ? window : globalThis);
